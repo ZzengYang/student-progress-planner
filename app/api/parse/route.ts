@@ -238,7 +238,7 @@ export async function POST(request: Request) {
       (provider.id === "openai" ? process.env.OPENAI_API_KEY : undefined);
     if (!key)
       return NextResponse.json({
-        message: "文件文字提取成功。请在数据设置中连接 AI 服务后重新解析。",
+        message: "文件文字提取成功。请在“AI 与数据”中连接 AI 服务后重新解析。",
         extractedCharacters: text.length,
       });
     const outputSchema = schemaFor(type);

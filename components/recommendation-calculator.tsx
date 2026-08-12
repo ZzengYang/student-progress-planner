@@ -221,8 +221,12 @@ function CoreScorePanel({
   const generated = data.recommendation.generatedCore;
   const hasChanges = !generated || generated.signature !== currentSignature;
   const selectedCount = courses.filter((course) => course.included).length;
+  const selectedCredits = courses
+    .filter((course) => course.included)
+    .reduce((sum, course) => sum + course.credits, 0);
   const canGenerate =
     selectedCount > 0 &&
+    selectedCredits > 0 &&
     courses
       .filter((course) => course.included)
       .every((course) => courseHasRequiredData(course, method));
@@ -439,11 +443,17 @@ function CoreScorePanel({
                     <td>
                       <input
                         type="number"
+                        className={
+                          !Number.isFinite(course.credits)
+                            ? "invalid-number"
+                            : ""
+                        }
+                        aria-invalid={!Number.isFinite(course.credits)}
                         disabled={!editing}
                         min="0"
                         step="0.5"
                         value={
-                          Number.isFinite(course.credits) && course.credits > 0
+                          Number.isFinite(course.credits)
                             ? course.credits
                             : ""
                         }
@@ -550,7 +560,9 @@ function CoreScorePanel({
             onClick={() => {
               if (!canGenerate || invalidSelected.length) {
                 setMessage(
-                  `请补全已计入课程的学分及当前计算方式所需成绩后再提交（尚有 ${invalidSelected.length} 门）。`,
+                  invalidSelected.length
+                    ? `请补全已计入课程的学分及当前计算方式所需成绩后再提交（尚有 ${invalidSelected.length} 门）。`
+                    : "学分可以填写 0，但所选课程的学分合计必须大于 0 才能计算。",
                 );
                 return;
               }

@@ -21,7 +21,7 @@ export function courseHasRequiredData(
   course: RecommendationCourse,
   method: RecommendationMethod,
 ) {
-  if (course.credits <= 0) return false;
+  if (!Number.isFinite(course.credits) || course.credits < 0) return false;
   return method === "gpa"
     ? course.gradePointTotal !== undefined && course.gradePointTotal >= 0
     : numericFinalGrade(course.finalGrade) !== undefined;

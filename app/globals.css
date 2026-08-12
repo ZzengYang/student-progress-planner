@@ -918,7 +918,16 @@ td small {
   margin-top: 20px;
 }
 .danger-zone {
-  grid-column: 1/-1;
+  grid-column: auto;
+}
+.settings-grid > .panel:not(.ai-settings) {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+}
+.settings-grid > .panel:not(.ai-settings) .button-row,
+.settings-grid > .danger-zone .danger-button {
+  margin-top: auto;
 }
 .danger-button {
   background: #fff0ef;

@@ -66,7 +66,7 @@ const nav: Array<{ id: Tab; label: string; icon: typeof LayoutDashboard }> = [
   { id: "dashboard", label: "进度看板", icon: LayoutDashboard },
   { id: "plan", label: "学期规划", icon: CalendarDays },
   { id: "recommendation", label: "推免综测", icon: Trophy },
-  { id: "settings", label: "数据设置", icon: Settings },
+  { id: "settings", label: "AI 与数据", icon: Settings },
 ];
 
 const statusMeta: Record<CourseStatus, { label: string; cls: string }> = {
@@ -143,14 +143,14 @@ export default function Home() {
           </button>
           {courseNavOpen && (
             <div className="nav-children">
-              <button className={tab === "import" ? "active" : ""} onClick={() => { setTab("import"); setMobileNav(false); }}>
-                文件导入 <i>AI</i>
-              </button>
               <button className={tab === "courses" && courseView === "courses" ? "active" : ""} onClick={() => { setCourseView("courses"); setTab("courses"); setMobileNav(false); }}>
                 课程列表
               </button>
               <button className={tab === "courses" && courseView === "categories" ? "active" : ""} onClick={() => { setCourseView("categories"); setTab("courses"); setMobileNav(false); }}>
                 课程类别
+              </button>
+              <button className={tab === "import" ? "active" : ""} onClick={() => { setTab("import"); setMobileNav(false); }}>
+                文件导入 <i>AI</i>
               </button>
             </div>
           )}

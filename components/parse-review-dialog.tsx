@@ -1,7 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, Check, FileCheck2, Link2, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  ChevronDown,
+  FileCheck2,
+  Link2,
+  X,
+} from "lucide-react";
 import { normalizeCourseName } from "@/lib/calculations";
 import type { AppData, Course, Curriculum } from "@/lib/types";
 import { sortCategories } from "@/lib/category-order";
@@ -108,13 +115,13 @@ function CurriculumReview({
     (category) =>
       !category.name.trim() ||
       !Number.isFinite(category.requiredCredits) ||
-      category.requiredCredits <= 0,
+      category.requiredCredits < 0,
   );
   const invalidCourses = draft.courses.filter(
     (course) =>
       !course.name.trim() ||
       !Number.isFinite(course.credits) ||
-      course.credits <= 0,
+      course.credits < 0,
   );
   const updateCourse = (id: string, patch: Partial<Course>) =>
     setDraft((current) => ({
@@ -218,9 +225,14 @@ function CurriculumReview({
                 <label>
                   <input
                     type="number"
+                    className={
+                      !Number.isFinite(category.requiredCredits)
+                        ? "invalid-number"
+                        : ""
+                    }
+                    aria-invalid={!Number.isFinite(category.requiredCredits)}
                     value={
-                      Number.isFinite(category.requiredCredits) &&
-                      category.requiredCredits > 0
+                      Number.isFinite(category.requiredCredits)
                         ? category.requiredCredits
                         : ""
                     }
@@ -313,8 +325,14 @@ function CurriculumReview({
                   <td>
                     <input
                       type="number"
+                      className={
+                        !Number.isFinite(course.credits)
+                          ? "invalid-number"
+                          : ""
+                      }
+                      aria-invalid={!Number.isFinite(course.credits)}
                       value={
-                        Number.isFinite(course.credits) && course.credits > 0
+                        Number.isFinite(course.credits)
                           ? course.credits
                           : ""
                       }
@@ -410,9 +428,12 @@ function TranscriptReview({
     [records, data],
   );
   const [choices, setChoices] = useState<Record<number, string>>(initial);
+  const [choicePickerIndex, setChoicePickerIndex] = useState<number | null>(
+    null,
+  );
   const pending = records.filter((_, index) => !choices[index]).length;
   const invalidCredits = records.filter(
-    (record) => !Number.isFinite(record.credits) || record.credits <= 0,
+    (record) => !Number.isFinite(record.credits) || record.credits < 0,
   ).length;
   const exactCount = records.filter(
     (record) => !!findExact(record, data),
@@ -421,6 +442,41 @@ function TranscriptReview({
   const categoryIndexes = new Map(
     orderedCategories.map((category, index) => [category.id, index]),
   );
+  const pickerRecord =
+    choicePickerIndex === null ? undefined : records[choicePickerIndex];
+  const pickerRecommended = pickerRecord
+    ? recommendedIds(pickerRecord, data)
+    : new Set<string>();
+  const pickerCourses = [...(data.curriculum?.courses || [])].sort(
+    (a, b) =>
+      Number(pickerRecommended.has(b.id)) -
+        Number(pickerRecommended.has(a.id)) ||
+      (categoryIndexes.get(a.categoryId) ?? 999) -
+        (categoryIndexes.get(b.categoryId) ?? 999) ||
+      a.name.localeCompare(b.name, "zh-CN"),
+  );
+
+  function choiceLabel(choice: string) {
+    if (!choice) return "请选择处理方式…";
+    if (choice === "ignore") return "忽略这条记录";
+    if (choice.startsWith("custom:")) {
+      const category = orderedCategories.find(
+        (item) => item.id === choice.slice(7),
+      );
+      return category ? `作为自定义课程计入 · ${category.name}` : "自定义课程";
+    }
+    const course = data.curriculum?.courses.find((item) => item.id === choice);
+    return course ? `匹配 · ${course.name}` : "请选择处理方式…";
+  }
+
+  function selectChoice(choice: string) {
+    if (choicePickerIndex === null) return;
+    setChoices((current) => ({
+      ...current,
+      [choicePickerIndex]: choice,
+    }));
+    setChoicePickerIndex(null);
+  }
 
   function updateRecord(index: number, patch: Partial<TranscriptRecord>) {
     const next = records.map((record, current) =>
@@ -508,17 +564,6 @@ function TranscriptReview({
             <tbody>
               {records.map((record, index) => {
                 const exact = findExact(record, data);
-                const recommended = recommendedIds(record, data);
-                const orderedCourses = [
-                  ...(data.curriculum?.courses || []),
-                ].sort(
-                  (a, b) =>
-                    Number(recommended.has(b.id)) -
-                      Number(recommended.has(a.id)) ||
-                    (categoryIndexes.get(a.categoryId) ?? 999) -
-                      (categoryIndexes.get(b.categoryId) ?? 999) ||
-                    a.name.localeCompare(b.name, "zh-CN"),
-                );
                 return (
                   <tr
                     key={index}
@@ -561,12 +606,13 @@ function TranscriptReview({
                     </td>
                     <td>
                       <input
-                        className="record-input credit-input"
+                        className={`record-input credit-input ${!Number.isFinite(record.credits) ? "invalid-number" : ""}`}
+                        aria-invalid={!Number.isFinite(record.credits)}
                         type="number"
                         min="0"
                         step="0.5"
                         value={
-                          Number.isFinite(record.credits) && record.credits > 0
+                          Number.isFinite(record.credits)
                             ? record.credits
                             : ""
                         }
@@ -595,38 +641,14 @@ function TranscriptReview({
                       </select>
                     </td>
                     <td>
-                      <select
-                        value={choices[index] || ""}
-                        onChange={(e) =>
-                          setChoices({ ...choices, [index]: e.target.value })
-                        }
+                      <button
+                        type="button"
+                        className={`match-choice-trigger ${choices[index] ? "selected" : ""}`}
+                        onClick={() => setChoicePickerIndex(index)}
                       >
-                        <option value="">请选择处理方式…</option>
-                        <optgroup label="培养方案已有课程">
-                          {orderedCourses.map((course) => (
-                            <option key={course.id} value={course.id}>
-                              {recommended.has(course.id) ? "★ 推荐 · " : ""}
-                              {course.name} · {course.credits} 学分 ·{" "}
-                              {
-                                data.curriculum?.categories.find(
-                                  (item) => item.id === course.categoryId,
-                                )?.name
-                              }
-                            </option>
-                          ))}
-                        </optgroup>
-                        <optgroup label="作为自定义课程计入">
-                          {orderedCategories.map((category) => (
-                            <option
-                              key={`custom:${category.id}`}
-                              value={`custom:${category.id}`}
-                            >
-                              ＋ {category.name}
-                            </option>
-                          ))}
-                        </optgroup>
-                        <option value="ignore">忽略这条记录</option>
-                      </select>
+                        <span>{choiceLabel(choices[index] || "")}</span>
+                        <ChevronDown size={16} />
+                      </button>
                       {exact && (
                         <span className="exact-note">
                           <Check size={13} />
@@ -640,6 +662,86 @@ function TranscriptReview({
             </tbody>
           </table>
         </div>
+        {choicePickerIndex !== null && pickerRecord && (
+          <div
+            className="match-picker-backdrop"
+            onClick={() => setChoicePickerIndex(null)}
+          >
+            <section
+              className="match-picker-panel"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <header>
+                <div>
+                  <small>为成绩单课程选择处理方式</small>
+                  <h3>{pickerRecord.name}</h3>
+                </div>
+                <button
+                  type="button"
+                  aria-label="关闭"
+                  onClick={() => setChoicePickerIndex(null)}
+                >
+                  <X size={20} />
+                </button>
+              </header>
+              <div className="match-picker-scroll">
+                <p className="match-picker-section-title">培养方案已有课程</p>
+                <div className="match-picker-options">
+                  {pickerCourses.map((course) => {
+                    const category = data.curriculum?.categories.find(
+                      (item) => item.id === course.categoryId,
+                    );
+                    const recommended = pickerRecommended.has(course.id);
+                    return (
+                      <button
+                        type="button"
+                        key={course.id}
+                        className={`${recommended ? "recommended" : ""} ${choices[choicePickerIndex] === course.id ? "active" : ""}`}
+                        onClick={() => selectChoice(course.id)}
+                      >
+                        <span>
+                          {recommended && <strong>★ 推荐匹配</strong>}
+                          <b>{course.name}</b>
+                          <small>
+                            {course.credits} 学分 · {category?.name || "未分类"}
+                          </small>
+                        </span>
+                        {choices[choicePickerIndex] === course.id && (
+                          <Check size={18} />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="match-picker-section-title">作为自定义课程计入</p>
+                <div className="match-picker-options compact">
+                  {orderedCategories.map((category) => (
+                    <button
+                      type="button"
+                      key={`custom:${category.id}`}
+                      className={
+                        choices[choicePickerIndex] === `custom:${category.id}`
+                          ? "active"
+                          : ""
+                      }
+                      onClick={() => selectChoice(`custom:${category.id}`)}
+                    >
+                      <span>
+                        <b>＋ {category.name}</b>
+                        <small>按成绩单学分新建课程</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <footer>
+                <button type="button" onClick={() => selectChoice("ignore")}>
+                  忽略这条记录
+                </button>
+              </footer>
+            </section>
+          </div>
+        )}
         <ReviewFooter
           pending={pending}
           disabledReason={

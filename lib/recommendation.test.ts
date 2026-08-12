@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateComposite,
   calculateCoreScore,
+  courseHasRequiredData,
   coreSelectionSignature,
   sortCoursesAfterGeneration,
 } from "./recommendation";
@@ -37,6 +38,15 @@ describe("recommendation calculations", () => {
 
   it("calculates credit-weighted percentage score", () => {
     expect(calculateCoreScore(courses, "percentage").score).toBe(84);
+  });
+
+  it("accepts an explicit zero credit value but rejects a blank sentinel", () => {
+    expect(
+      courseHasRequiredData({ ...courses[0], credits: 0 }, "gpa"),
+    ).toBe(true);
+    expect(
+      courseHasRequiredData({ ...courses[0], credits: Number.NaN }, "gpa"),
+    ).toBe(false);
   });
 
   it("requires composite weights to total 100", () => {
