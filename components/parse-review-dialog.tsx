@@ -104,6 +104,18 @@ function CurriculumReview({
     (total, category) => total + (Number(category.requiredCredits) || 0),
     0,
   );
+  const invalidCategories = draft.categories.filter(
+    (category) =>
+      !category.name.trim() ||
+      !Number.isFinite(category.requiredCredits) ||
+      category.requiredCredits <= 0,
+  );
+  const invalidCourses = draft.courses.filter(
+    (course) =>
+      !course.name.trim() ||
+      !Number.isFinite(course.credits) ||
+      course.credits <= 0,
+  );
   const updateCourse = (id: string, patch: Partial<Course>) =>
     setDraft((current) => ({
       ...current,
@@ -206,10 +218,18 @@ function CurriculumReview({
                 <label>
                   <input
                     type="number"
-                    value={category.requiredCredits}
+                    value={
+                      Number.isFinite(category.requiredCredits) &&
+                      category.requiredCredits > 0
+                        ? category.requiredCredits
+                        : ""
+                    }
                     onChange={(event) =>
                       updateCategory(category.id, {
-                        requiredCredits: Number(event.target.value),
+                        requiredCredits:
+                          event.target.value === ""
+                            ? Number.NaN
+                            : Number(event.target.value),
                       })
                     }
                   />
@@ -293,10 +313,17 @@ function CurriculumReview({
                   <td>
                     <input
                       type="number"
-                      value={course.credits}
+                      value={
+                        Number.isFinite(course.credits) && course.credits > 0
+                          ? course.credits
+                          : ""
+                      }
                       onChange={(e) =>
                         updateCourse(course.id, {
-                          credits: Number(e.target.value),
+                          credits:
+                            e.target.value === ""
+                              ? Number.NaN
+                              : Number(e.target.value),
                         })
                       }
                     />
@@ -325,10 +352,12 @@ function CurriculumReview({
           pending={0}
           disabledReason={
             step === "categories"
-              ? categoryCreditTotal <= 0
-                ? "课程类别总学分必须大于 0"
+              ? invalidCategories.length > 0
+                ? `请填写所有课程类别名称和学分（尚有 ${invalidCategories.length} 项）`
                 : undefined
-              : draft.courses.length === 0
+              : invalidCourses.length > 0
+                ? `请填写所有课程名称和学分（尚有 ${invalidCourses.length} 门）`
+                : draft.courses.length === 0
                 ? "未识别到任何具体课程，不能确认；请返回修改或重新解析"
                 : undefined
           }
@@ -382,6 +411,9 @@ function TranscriptReview({
   );
   const [choices, setChoices] = useState<Record<number, string>>(initial);
   const pending = records.filter((_, index) => !choices[index]).length;
+  const invalidCredits = records.filter(
+    (record) => !Number.isFinite(record.credits) || record.credits <= 0,
+  ).length;
   const exactCount = records.filter(
     (record) => !!findExact(record, data),
   ).length;
@@ -533,10 +565,17 @@ function TranscriptReview({
                         type="number"
                         min="0"
                         step="0.5"
-                        value={record.credits}
+                        value={
+                          Number.isFinite(record.credits) && record.credits > 0
+                            ? record.credits
+                            : ""
+                        }
                         onChange={(event) =>
                           updateRecord(index, {
-                            credits: Number(event.target.value),
+                            credits:
+                              event.target.value === ""
+                                ? Number.NaN
+                                : Number(event.target.value),
                           })
                         }
                       />
@@ -601,7 +640,16 @@ function TranscriptReview({
             </tbody>
           </table>
         </div>
-        <ReviewFooter pending={pending} onCancel={onCancel} onConfirm={apply} />
+        <ReviewFooter
+          pending={pending}
+          disabledReason={
+            invalidCredits > 0
+              ? `请填写所有成绩单课程的学分（尚有 ${invalidCredits} 门）`
+              : undefined
+          }
+          onCancel={onCancel}
+          onConfirm={apply}
+        />
       </section>
     </div>
   );

@@ -114,8 +114,56 @@ button {
   border-radius: 4px;
   font-style: normal;
 }
+.nav-chevron {
+  margin-left: auto;
+  transition: transform 0.2s ease;
+}
+.nav-chevron.open {
+  transform: rotate(180deg);
+}
+.nav-children {
+  display: grid;
+  gap: 3px;
+  margin: -1px 0 5px 31px;
+  padding-left: 12px;
+  border-left: 1px solid #e1e5ef;
+}
+.nav-children button {
+  border: 0;
+  background: transparent;
+  color: #7a8498;
+  border-radius: 8px;
+  padding: 8px 10px;
+  text-align: left;
+  font-size: 12px;
+}
+.nav-children button.active {
+  color: #344da9;
+  background: #f0f2ff;
+  font-weight: 700;
+}
+.nav-children i {
+  float: right;
+  font-size: 9px;
+  font-style: normal;
+  color: #6b54bd;
+}
 .sidebar-foot {
   margin-top: auto;
+}
+.exit-demo {
+  width: 100%;
+  margin-bottom: 8px;
+  border: 1px solid #f0c7bc;
+  background: #fff7f4;
+  color: #b4533d;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 700;
 }
 .privacy {
   display: flex;
@@ -671,6 +719,21 @@ td small {
   margin: 0;
   color: var(--muted);
   font-size: 12px;
+}
+.planner-threshold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 18px;
+  padding: 16px 20px;
+}
+.planner-threshold h3,
+.planner-threshold p {
+  margin: 3px 0 0;
+}
+.planner-threshold .threshold {
+  min-width: 360px;
 }
 .add-sem {
   display: flex;

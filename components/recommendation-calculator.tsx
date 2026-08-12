@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   Check,
   FileText,
+  Pencil,
   Plus,
   RotateCcw,
   Trash2,
@@ -125,6 +126,7 @@ function CoreScorePanel({
   const { method, courses } = data.recommendation;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [editing, setEditing] = useState(!data.recommendation.generatedCore);
   const input = useRef<HTMLInputElement>(null);
   const categories = Array.from(
     new Set(courses.map((course) => course.category).filter(Boolean)),
@@ -201,6 +203,7 @@ function CoreScorePanel({
         }),
       );
       setCourses(next);
+      setEditing(true);
       setMessage(`已识别 ${next.length} 门课程，请逐项确认后选择计入范围。`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "解析失败");
@@ -223,6 +226,9 @@ function CoreScorePanel({
     courses
       .filter((course) => course.included)
       .every((course) => courseHasRequiredData(course, method));
+  const invalidSelected = courses.filter(
+    (course) => course.included && !courseHasRequiredData(course, method),
+  );
   const displayedCourses = generated
     ? [
         ...courses.filter((course) => course.included),
@@ -264,12 +270,14 @@ function CoreScorePanel({
           <span>成绩计算方式</span>
           <button
             className={method === "gpa" ? "active" : ""}
+            disabled={!editing}
             onClick={() => changeMethod("gpa")}
           >
             平均学分绩点 GPA
           </button>
           <button
             className={method === "percentage" ? "active" : ""}
+            disabled={!editing}
             onClick={() => changeMethod("percentage")}
           >
             百分制加权平均
@@ -292,6 +300,16 @@ function CoreScorePanel({
               ? "重新上传成绩单"
               : "上传成绩单 PDF"}
         </button>
+        {generated && (
+          <button
+            className="secondary recommendation-edit-toggle"
+            disabled={editing}
+            onClick={() => setEditing(true)}
+          >
+            {editing ? <Check size={17} /> : <Pencil size={17} />}
+            {editing ? "编辑中，重新计算后锁定" : "编辑课程信息"}
+          </button>
+        )}
       </section>
 
       {message && <div className="recommendation-message">{message}</div>}
@@ -317,6 +335,7 @@ function CoreScorePanel({
               <button
                 key={category}
                 className={allSelected ? "selected" : ""}
+                disabled={!editing}
                 onClick={() =>
                   setCourses(
                     courses.map((course) =>
@@ -378,7 +397,7 @@ function CoreScorePanel({
                       <input
                         type="checkbox"
                         checked={course.included}
-                        disabled={!hasRequiredData}
+                        disabled={!editing || !hasRequiredData}
                         title={
                           !hasRequiredData
                             ? "请先补全当前计算方式需要的数据"
@@ -395,6 +414,7 @@ function CoreScorePanel({
                     </td>
                     <td>
                       <input
+                        disabled={!editing}
                         value={course.name}
                         onChange={(event) =>
                           patchCourse(course.id, {
@@ -406,6 +426,7 @@ function CoreScorePanel({
                     </td>
                     <td>
                       <input
+                        disabled={!editing}
                         value={course.category}
                         onChange={(event) =>
                           patchCourse(course.id, {
@@ -418,12 +439,20 @@ function CoreScorePanel({
                     <td>
                       <input
                         type="number"
+                        disabled={!editing}
                         min="0"
                         step="0.5"
-                        value={course.credits}
+                        value={
+                          Number.isFinite(course.credits) && course.credits > 0
+                            ? course.credits
+                            : ""
+                        }
                         onChange={(event) =>
                           patchCourse(course.id, {
-                            credits: Number(event.target.value),
+                            credits:
+                              event.target.value === ""
+                                ? Number.NaN
+                                : Number(event.target.value),
                             confirmed: false,
                           })
                         }
@@ -431,6 +460,7 @@ function CoreScorePanel({
                     </td>
                     <td>
                       <input
+                        disabled={!editing}
                         value={course.finalGrade}
                         onChange={(event) =>
                           patchCourse(course.id, {
@@ -446,6 +476,7 @@ function CoreScorePanel({
                     <td>
                       <input
                         type="number"
+                        disabled={!editing}
                         min="0"
                         step="0.01"
                         value={course.gradePointTotal ?? ""}
@@ -472,6 +503,7 @@ function CoreScorePanel({
                     <td>
                       <button
                         className="icon-btn danger"
+                        disabled={!editing}
                         title="删除记录"
                         onClick={() =>
                           setCourses(
@@ -514,8 +546,14 @@ function CoreScorePanel({
           </div>
           <button
             className="primary"
-            disabled={!canGenerate || !hasChanges}
+            disabled={selectedCount === 0 || !hasChanges || !editing}
             onClick={() => {
+              if (!canGenerate || invalidSelected.length) {
+                setMessage(
+                  `请补全已计入课程的学分及当前计算方式所需成绩后再提交（尚有 ${invalidSelected.length} 门）。`,
+                );
+                return;
+              }
               const confirmed = courses.map((course) => ({
                 ...course,
                 confirmed: course.included ? true : course.confirmed,
@@ -532,6 +570,7 @@ function CoreScorePanel({
                 },
               });
               syncCoreMetric(nextResult.score);
+              setEditing(false);
               proceed();
             }}
           >

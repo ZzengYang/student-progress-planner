@@ -13,6 +13,7 @@ import {
   BookOpen,
   CalendarDays,
   Check,
+  ChevronDown,
   ChevronRight,
   CircleGauge,
   Download,
@@ -63,10 +64,8 @@ type Tab =
   | "settings";
 const nav: Array<{ id: Tab; label: string; icon: typeof LayoutDashboard }> = [
   { id: "dashboard", label: "进度看板", icon: LayoutDashboard },
-  { id: "courses", label: "课程管理", icon: BookOpen },
   { id: "plan", label: "学期规划", icon: CalendarDays },
   { id: "recommendation", label: "推免综测", icon: Trophy },
-  { id: "import", label: "文件导入", icon: Upload },
   { id: "settings", label: "数据设置", icon: Settings },
 ];
 
@@ -85,6 +84,10 @@ export default function Home() {
   const [hydrated, setHydrated] = useState(false);
   const [tab, setTab] = useState<Tab>("dashboard");
   const [mobileNav, setMobileNav] = useState(false);
+  const [courseView, setCourseView] = useState<"courses" | "categories">(
+    "courses",
+  );
+  const [courseNavOpen, setCourseNavOpen] = useState(true);
 
   useEffect(() => {
     loadData().then((stored) => {
@@ -123,7 +126,35 @@ export default function Home() {
           </div>
         </div>
         <nav>
-          {nav.map((item) => (
+          {nav
+            .filter((item) => item.id === "dashboard")
+            .map((item) => (
+              <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => { setTab(item.id); setMobileNav(false); }}>
+                <item.icon size={19} />{item.label}
+              </button>
+            ))}
+          <button
+            className={tab === "courses" || tab === "import" ? "nav-item active" : "nav-item"}
+            onClick={() => setCourseNavOpen((open) => !open)}
+          >
+            <BookOpen size={19} />
+            课程管理
+            <ChevronDown className={courseNavOpen ? "nav-chevron open" : "nav-chevron"} size={16} />
+          </button>
+          {courseNavOpen && (
+            <div className="nav-children">
+              <button className={tab === "import" ? "active" : ""} onClick={() => { setTab("import"); setMobileNav(false); }}>
+                文件导入 <i>AI</i>
+              </button>
+              <button className={tab === "courses" && courseView === "courses" ? "active" : ""} onClick={() => { setCourseView("courses"); setTab("courses"); setMobileNav(false); }}>
+                课程列表
+              </button>
+              <button className={tab === "courses" && courseView === "categories" ? "active" : ""} onClick={() => { setCourseView("categories"); setTab("courses"); setMobileNav(false); }}>
+                课程类别
+              </button>
+            </div>
+          )}
+          {nav.filter((item) => item.id !== "dashboard").map((item) => (
             <button
               key={item.id}
               className={tab === item.id ? "nav-item active" : "nav-item"}
@@ -139,6 +170,19 @@ export default function Home() {
           ))}
         </nav>
         <div className="sidebar-foot">
+          {(data.curriculum.title.includes("示例") || data.curriculum.school === "示例大学") && (
+            <button
+              className="exit-demo"
+              onClick={() => {
+                if (!confirm("退出示例并返回初始页面吗？示例中的操作不会保留。")) return;
+                clearData();
+                setData(emptyData());
+                setTab("dashboard");
+              }}
+            >
+              <RotateCcw size={16} />退出示例
+            </button>
+          )}
           <div className="privacy">
             <Check size={16} />
             <div>
@@ -161,7 +205,13 @@ export default function Home() {
               {data.curriculum.school || "我的大学"} ·{" "}
               {data.curriculum.cohort || "个人培养方案"}
             </p>
-            <h1>{nav.find((item) => item.id === tab)?.label}</h1>
+            <h1>
+              {tab === "courses"
+                ? courseView === "categories" ? "课程类别" : "课程列表"
+                : tab === "import"
+                  ? "文件导入"
+                  : nav.find((item) => item.id === tab)?.label}
+            </h1>
           </div>
           <div
             className="major-badge"
@@ -175,7 +225,7 @@ export default function Home() {
           {tab === "dashboard" && progress && (
             <Dashboard data={data} progress={progress} go={setTab} />
           )}
-          {tab === "courses" && <Courses data={data} update={update} />}
+          {tab === "courses" && <Courses data={data} update={update} view={courseView} />}
           {tab === "plan" && <Planner data={data} update={update} />}
           {tab === "recommendation" && (
             <RecommendationCalculator data={data} update={update} />
@@ -425,12 +475,13 @@ function Dashboard({
 function Courses({
   data,
   update,
+  view,
 }: {
   data: AppData;
   update: (fn: (d: AppData) => AppData) => void;
+  view: "courses" | "categories";
 }) {
   const [query, setQuery] = useState("");
-  const [view, setView] = useState<"courses" | "categories">("courses");
   const [filter, setFilter] = useState<CourseStatus | "all">("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [selected, setSelected] = useState<string[]>([]);
@@ -473,14 +524,10 @@ function Courses({
     }));
   if (view === "categories")
     return (
-      <>
-        <CourseManagementTabs view={view} setView={setView} />
-        <CategoryManager data={data} update={update} />
-      </>
+      <CategoryManager data={data} update={update} />
     );
   return (
     <>
-      <CourseManagementTabs view={view} setView={setView} />
       <div className="toolbar">
         <div className="search">
           <Search size={18} />
@@ -689,33 +736,6 @@ function Courses({
         />
       )}
     </>
-  );
-}
-
-function CourseManagementTabs({
-  view,
-  setView,
-}: {
-  view: "courses" | "categories";
-  setView: (view: "courses" | "categories") => void;
-}) {
-  return (
-    <div className="course-subnav">
-      <button
-        className={view === "courses" ? "active" : ""}
-        onClick={() => setView("courses")}
-      >
-        <BookOpen size={17} />
-        课程列表
-      </button>
-      <button
-        className={view === "categories" ? "active" : ""}
-        onClick={() => setView("categories")}
-      >
-        <CircleGauge size={17} />
-        课程类别
-      </button>
-    </div>
   );
 }
 
@@ -1131,6 +1151,23 @@ function Planner({
           </button>
         </div>
       </div>
+      <section className="panel planner-threshold">
+        <div>
+          <span className="eyebrow">负担提醒</span>
+          <h3>单学期学分提醒线</h3>
+          <p>超过阈值仅提示，不会阻止安排课程。</p>
+        </div>
+        <div className="threshold">
+          <input
+            type="range"
+            min="12"
+            max="40"
+            value={data.overloadThreshold}
+            onChange={(e) => update((d) => ({ ...d, overloadThreshold: Number(e.target.value) }))}
+          />
+          <b>{data.overloadThreshold} 学分</b>
+        </div>
+      </section>
       <div className="semester-grid">
         {data.semesters.map((sem) => {
           const credits = semesterCredits(data, sem.id);
@@ -1637,26 +1674,6 @@ function DataSettings({
   return (
     <div className="settings-grid">
       <AISettings />
-      <section className="panel">
-        <span className="eyebrow">规划设置</span>
-        <h3>单学期学分提醒线</h3>
-        <p>超过阈值仅提示，不会阻止安排课程。</p>
-        <div className="threshold">
-          <input
-            type="range"
-            min="12"
-            max="40"
-            value={data.overloadThreshold}
-            onChange={(e) =>
-              update((d) => ({
-                ...d,
-                overloadThreshold: Number(e.target.value),
-              }))
-            }
-          />
-          <b>{data.overloadThreshold} 学分</b>
-        </div>
-      </section>
       <section className="panel">
         <span className="eyebrow">本地备份</span>
         <h3>导出或恢复数据</h3>
