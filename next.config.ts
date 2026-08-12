@@ -9,8 +9,6 @@ const nextConfig: NextConfig = {
     "/api/parse": [
       "./node_modules/pdf-parse/dist/pdf-parse/esm/pdf.worker.mjs",
       "./node_modules/pdf-parse/dist/pdf-parse/cjs/pdf.worker.mjs",
-      "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
-      "./node_modules/.pnpm/pdfjs-dist@*/node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
     ],
   },
 };
