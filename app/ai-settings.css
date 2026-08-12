@@ -1,0 +1,80 @@
+.ai-settings {
+  grid-column: 1 / -1;
+  border-color: #cfd6f5;
+  background: linear-gradient(135deg, #ffffff 0%, #f7f8ff 100%);
+}
+
+.connection-state {
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: #eef1f5;
+  color: #768195;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.connection-state.ok {
+  background: #e7f5ef;
+  color: #287d5e;
+}
+
+.connection-state.testing {
+  background: #edf0ff;
+  color: #4056b2;
+}
+
+.ai-form {
+  display: grid;
+  grid-template-columns: 0.8fr 1.4fr 1fr;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.ai-form label {
+  color: #687386;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ai-form input,
+.ai-form select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  border: 1px solid #dfe4ec;
+  border-radius: 8px;
+  padding: 11px;
+  background: #fff;
+  outline: none;
+}
+
+.ai-form input:focus,
+.ai-form select:focus {
+  border-color: #7d8fe3;
+  box-shadow: 0 0 0 3px rgba(83, 104, 217, 0.1);
+}
+
+.connection-message {
+  margin-top: 14px;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #f1f3f7;
+  color: #687386;
+  font-size: 11px;
+}
+
+.connection-message.ok {
+  background: #e7f5ef;
+  color: #287d5e;
+}
+
+.connection-message.error {
+  background: #fbeded;
+  color: #b84747;
+}
+
+@media (max-width: 640px) {
+  .ai-form {
+    grid-template-columns: 1fr;
+  }
+}

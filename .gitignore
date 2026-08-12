@@ -1,0 +1,19 @@
+# dependencies
+node_modules/
+
+# Next.js output
+.next/
+out/
+
+# local environment files (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# tests, logs and local tooling
+coverage/
+*.log
+.vercel/
+.turbo/
+.DS_Store
+Thumbs.db

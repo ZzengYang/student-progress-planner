@@ -1,0 +1,323 @@
+.recommendation-subnav {
+  display: inline-flex;
+  gap: 5px;
+  margin-bottom: 20px;
+  padding: 4px;
+  border: 1px solid #e1e5ed;
+  border-radius: 11px;
+  background: #fff;
+}
+.recommendation-subnav button {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 17px;
+  background: transparent;
+  color: #758094;
+  font-size: 12px;
+  font-weight: 700;
+}
+.recommendation-subnav button.active {
+  background: #e9edff;
+  color: #3e54b3;
+}
+.recommendation-page {
+  display: grid;
+  gap: 16px;
+}
+.recommendation-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  border-radius: 17px;
+  padding: 27px 30px;
+  background: linear-gradient(125deg, #283d78, #4c62b5);
+  color: #fff;
+}
+.recommendation-hero h2,
+.recommendation-hero p {
+  margin: 0;
+}
+.recommendation-hero h2 {
+  font-size: 24px;
+}
+.recommendation-hero p {
+  margin-top: 8px;
+  color: #cad2ed;
+  font-size: 12px;
+}
+.recommendation-hero .eyebrow {
+  color: #bdc8ff;
+}
+.score-result {
+  flex: none;
+  min-width: 190px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 13px;
+  padding: 17px 20px;
+  background: rgba(255, 255, 255, 0.09);
+  text-align: right;
+}
+.score-result span,
+.score-result b,
+.score-result small {
+  display: block;
+}
+.score-result span,
+.score-result small {
+  color: #d0d7ef;
+  font-size: 10px;
+}
+.score-result b {
+  margin: 3px 0;
+  font-size: 31px;
+}
+.score-result.invalid b {
+  color: #ffd2cb;
+}
+.recommendation-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+.method-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.method-switch > span {
+  margin-right: 6px;
+  color: #768196;
+  font-size: 11px;
+}
+.method-switch button,
+.category-selectors button {
+  border: 1px solid #e0e5ed;
+  border-radius: 8px;
+  padding: 8px 11px;
+  background: #fff;
+  color: #69758a;
+  font-size: 11px;
+}
+.method-switch button.active {
+  border-color: #aeb8ef;
+  background: #e9edff;
+  color: #3e54b3;
+  font-weight: 700;
+}
+.category-selectors button.selected {
+  border-color: #8191df;
+  background: #e9edff;
+  color: #3e54b3;
+  font-weight: 700;
+}
+.recommendation-message,
+.recommendation-warning {
+  border-radius: 10px;
+  padding: 12px 15px;
+  font-size: 11px;
+}
+.recommendation-message {
+  background: #edf7f2;
+  color: #287d5e;
+}
+.recommendation-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: #fff4e7;
+  color: #a86d20;
+}
+.category-selectors {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.category-selectors > span {
+  color: #788398;
+  font-size: 11px;
+}
+.recommendation-table,
+.metric-table {
+  overflow-x: auto;
+}
+.recommendation-table table {
+  min-width: 860px;
+  table-layout: fixed;
+}
+.recommendation-table th:nth-child(1),
+.recommendation-table td:nth-child(1) {
+  width: 58px;
+  text-align: center;
+}
+.recommendation-table th:nth-child(2),
+.recommendation-table td:nth-child(2) {
+  width: 22%;
+}
+.recommendation-table th:nth-child(3),
+.recommendation-table td:nth-child(3) {
+  width: 22%;
+}
+.recommendation-table th:nth-child(4),
+.recommendation-table td:nth-child(4) {
+  width: 90px;
+}
+.recommendation-table th:nth-child(5),
+.recommendation-table td:nth-child(5) {
+  width: 130px;
+}
+.recommendation-table th:nth-child(6),
+.recommendation-table td:nth-child(6) {
+  width: 130px;
+}
+.recommendation-table th:last-child,
+.recommendation-table td:last-child {
+  width: 52px;
+  text-align: center;
+}
+.recommendation-table td {
+  vertical-align: top;
+}
+.recommendation-table .recommendation-group td {
+  width: auto;
+  padding: 9px 16px;
+  border-bottom: 1px solid #e5e9f1;
+  background: #f5f7fc;
+  color: #5d6b84;
+  font-size: 10px;
+  font-weight: 800;
+  text-align: left;
+}
+.recommendation-table .recommendation-group.group-0 td {
+  background: #edf7f2;
+  color: #287d5e;
+}
+.recommendation-table .recommendation-group.group-2 td {
+  background: #fff6ea;
+  color: #a86d20;
+}
+.metric-table table {
+  min-width: 820px;
+}
+.recommendation-table td input:not([type="checkbox"]),
+.metric-table td input {
+  width: 100%;
+  min-width: 85px;
+  border: 1px solid #dfe4ec;
+  border-radius: 7px;
+  padding: 8px;
+  background: #fff;
+  outline: none;
+}
+.recommendation-table td:nth-child(2) input,
+.recommendation-table td:nth-child(3) input {
+  min-width: 0;
+}
+.recommendation-table td small {
+  max-width: 180px;
+  color: #b47345;
+  line-height: 1.4;
+}
+.recommendation-confirm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border: 1px solid #dfe4f0;
+  border-radius: 12px;
+  padding: 15px 18px;
+  background: #fff;
+}
+.recommendation-confirm-bar b,
+.recommendation-confirm-bar span {
+  display: block;
+}
+.recommendation-confirm-bar b {
+  font-size: 12px;
+}
+.recommendation-confirm-bar span {
+  margin-top: 4px;
+  color: #7d889a;
+  font-size: 10px;
+}
+.recommendation-empty {
+  display: grid;
+  place-items: center;
+  gap: 7px;
+  padding: 55px;
+  color: #929cad;
+  text-align: center;
+}
+.recommendation-empty b {
+  color: #556176;
+}
+.recommendation-empty span {
+  font-size: 11px;
+}
+.formula-card {
+  display: grid;
+  gap: 6px;
+  border: 1px solid #e2e6ef;
+  border-radius: 12px;
+  padding: 16px 18px;
+  background: #fff;
+}
+.formula-card b {
+  font-size: 12px;
+}
+.formula-card span {
+  color: #68758b;
+  font-size: 11px;
+}
+.formula-card em {
+  color: #5368d9;
+  font-size: 11px;
+  font-style: normal;
+}
+.metric-source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.metric-source span {
+  color: #738097;
+  font-size: 10px;
+}
+.metric-source button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #5368d9;
+  font-size: 10px;
+}
+.add-metric {
+  justify-self: start;
+}
+@media (max-width: 760px) {
+  .recommendation-subnav {
+    display: flex;
+  }
+  .recommendation-subnav button {
+    flex: 1;
+  }
+  .recommendation-hero,
+  .recommendation-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .score-result {
+    min-width: 0;
+    text-align: left;
+  }
+  .method-switch {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .recommendation-confirm-bar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

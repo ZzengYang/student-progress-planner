@@ -1,0 +1,249 @@
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+}
+
+.icon-btn.edit {
+  color: #5368d9;
+}
+
+.icon-btn.edit:hover {
+  border-radius: 7px;
+  background: #edf0ff;
+}
+
+.row-actions .danger:hover {
+  border-radius: 7px;
+  background: #fbeded;
+}
+
+.course-subnav {
+  display: inline-flex;
+  gap: 5px;
+  margin-bottom: 20px;
+  padding: 4px;
+  border: 1px solid #e1e5ed;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.course-subnav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 8px;
+  padding: 9px 15px;
+  background: transparent;
+  color: #758094;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.course-subnav button.active {
+  background: #e9edff;
+  color: #3e54b3;
+}
+
+.category-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 17px;
+}
+
+.category-toolbar h2,
+.category-toolbar p {
+  margin: 0;
+}
+
+.category-toolbar p {
+  margin-top: 6px;
+  color: #7f8a9c;
+  font-size: 11px;
+}
+
+.category-table td {
+  vertical-align: middle;
+}
+
+.category-row.expanded td {
+  border-bottom-color: transparent;
+  background: #fafbff;
+}
+
+.category-name-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.category-name-button span,
+.category-name-button b,
+.category-name-button small {
+  display: block;
+}
+
+.category-name-button svg {
+  color: #8190a8;
+  transition: transform 0.18s ease;
+}
+
+.category-row.expanded .category-name-button svg {
+  transform: rotate(90deg);
+}
+
+.icon-btn.view {
+  color: #66758f;
+}
+
+.icon-btn.view:hover {
+  border-radius: 7px;
+  background: #eef1f6;
+}
+
+.category-course-row > td {
+  padding: 0 16px 16px;
+  background: #fafbff;
+}
+
+.category-course-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #e6eaf3;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.category-course-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f7f8fc;
+}
+
+.category-course-list b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.category-course-list span {
+  color: #7b879a;
+}
+
+.category-course-list em {
+  border-radius: 20px;
+  padding: 5px 8px;
+  font-size: 10px;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.category-course-list em.green {
+  background: #e7f5ef;
+  color: #287d5e;
+}
+
+.category-course-list em.blue {
+  background: #e8f1fb;
+  color: #3370b5;
+}
+
+.category-course-list em.purple {
+  background: #efebfb;
+  color: #6952b3;
+}
+
+.category-course-list em.gray {
+  background: #eff1f4;
+  color: #687386;
+}
+
+.category-course-list em.red {
+  background: #fbeded;
+  color: #b84747;
+}
+
+.category-course-empty {
+  padding: 20px;
+  border: 1px dashed #dfe4ed;
+  border-radius: 10px;
+  color: #929cad;
+  text-align: center;
+}
+
+.category-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.category-filter select {
+  max-width: 180px;
+  border: 1px solid #e0e5ee;
+  border-radius: 7px;
+  padding: 5px 25px 5px 8px;
+  background: #fff;
+  color: #677489;
+  font-size: 10px;
+  font-weight: 600;
+  outline: none;
+}
+
+.category-filter select:focus {
+  border-color: #8191df;
+}
+
+.mini-progress {
+  display: inline-block;
+  width: 100px;
+  height: 6px;
+  margin-right: 8px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #edf0f5;
+  vertical-align: middle;
+}
+
+.mini-progress i {
+  display: block;
+  height: 100%;
+  border-radius: 10px;
+  background: #5368d9;
+}
+
+.category-modal {
+  max-width: 500px;
+}
+
+@media (max-width: 640px) {
+  .course-subnav {
+    width: 100%;
+  }
+  .course-subnav button {
+    flex: 1;
+    justify-content: center;
+  }
+  .category-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .category-course-list {
+    grid-template-columns: 1fr;
+  }
+}
