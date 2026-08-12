@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import mammoth from "mammoth";
 import { DOMMatrix, ImageData, Path2D } from "@napi-rs/canvas";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { getProvider } from "@/lib/ai-providers";
 import { selectCurriculumEvidence } from "@/lib/major-section";
 import { cleanCurriculum } from "@/lib/curriculum-cleanup";
@@ -17,6 +20,15 @@ async function extractText(file: File) {
   const buffer = Buffer.from(await file.arrayBuffer());
   if (file.name.toLowerCase().endsWith(".pdf")) {
     const { PDFParse } = await import("pdf-parse");
+    // In serverless bundles PDF.js cannot reliably infer the worker location
+    // from its own package path. Resolve pdf-parse's bundled worker explicitly;
+    // next.config.ts traces this exact file into the deployed function.
+    const require = createRequire(import.meta.url);
+    const pdfParseEntry = require.resolve("pdf-parse");
+    const workerUrl = pathToFileURL(
+      join(dirname(pdfParseEntry), "pdf.worker.mjs"),
+    ).href;
+    PDFParse.setWorker(workerUrl);
     const parser = new PDFParse({ data: buffer });
     try {
       return (await parser.getText()).text;
