@@ -36,6 +36,7 @@ import {
   effectiveCredits,
   semesterCredits,
 } from "@/lib/calculations";
+import { readJsonResponse } from "@/lib/api-response";
 import {
   AppData,
   Category,
@@ -1293,7 +1294,7 @@ function Importer({
           "x-ai-provider": provider,
         },
       });
-      const result = await res.json();
+      const result = await readJsonResponse(res);
       if (!res.ok) throw new Error(result.error || "解析失败");
       if (type === "curriculum" && result.curriculum) {
         setReview({
@@ -1480,7 +1481,7 @@ function AISettings() {
         },
         body: JSON.stringify({ model: model.trim() || "gpt-4.1-mini" }),
       });
-      const result = await response.json();
+      const result = await readJsonResponse(response);
       if (!response.ok) throw new Error(result.error || "连接失败");
       sessionStorage.setItem("ai-provider", provider);
       sessionStorage.setItem("ai-api-key", key.trim());

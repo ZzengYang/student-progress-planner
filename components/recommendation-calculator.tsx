@@ -19,6 +19,7 @@ import {
   numericFinalGrade,
   sortCoursesAfterGeneration,
 } from "@/lib/recommendation";
+import { readJsonResponse } from "@/lib/api-response";
 import type {
   AppData,
   RecommendationCourse,
@@ -177,7 +178,7 @@ function CoreScorePanel({
           "x-ai-provider": provider,
         },
       });
-      const parsed = await response.json();
+      const parsed = await readJsonResponse(response);
       if (!response.ok) throw new Error(parsed.error || "解析失败");
       if (!parsed.records)
         throw new Error(parsed.message || "AI 未返回课程信息");
