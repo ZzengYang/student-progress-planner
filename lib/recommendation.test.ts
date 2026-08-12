@@ -49,6 +49,17 @@ describe("recommendation calculations", () => {
     ).toBe(false);
   });
 
+  it("rejects letter-grade and pass/fail courses until manually converted", () => {
+    const passOnly = {
+      ...courses[0],
+      finalGrade: "P",
+      gradePointTotal: 8,
+    };
+    expect(courseHasRequiredData(passOnly, "gpa")).toBe(false);
+    expect(courseHasRequiredData(passOnly, "percentage")).toBe(false);
+    expect(calculateCoreScore([passOnly], "gpa").selectedCount).toBe(0);
+  });
+
   it("requires composite weights to total 100", () => {
     expect(
       calculateComposite([

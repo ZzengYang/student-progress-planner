@@ -22,9 +22,12 @@ export function courseHasRequiredData(
   method: RecommendationMethod,
 ) {
   if (!Number.isFinite(course.credits) || course.credits < 0) return false;
+  // Letter-grade and pass/fail courses must be explicitly converted to a
+  // numeric final grade before they can participate in either calculation.
+  if (numericFinalGrade(course.finalGrade) === undefined) return false;
   return method === "gpa"
     ? course.gradePointTotal !== undefined && course.gradePointTotal >= 0
-    : numericFinalGrade(course.finalGrade) !== undefined;
+    : true;
 }
 
 export function calculateCoreScore(

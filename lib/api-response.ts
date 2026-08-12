@@ -3,8 +3,8 @@ export async function readJsonResponse(response: Response) {
   if (!body.trim()) {
     throw new Error(
       response.ok
-        ? "服务器返回了空结果，请稍后重试。"
-        : `服务器解析失败（HTTP ${response.status}），请稍后重试或查看部署日志。`,
+        ? "服务器返回了空结果，请稍后重试"
+        : `服务器解析失败（HTTP ${response.status}），请稍后重试或查看部署日志`,
     );
   }
 
@@ -13,8 +13,8 @@ export async function readJsonResponse(response: Response) {
   } catch {
     throw new Error(
       response.ok
-        ? "服务器返回了无法识别的结果，请稍后重试。"
-        : `服务器解析失败（HTTP ${response.status}），请稍后重试或查看部署日志。`,
+        ? "服务器返回了无法识别的结果，请稍后重试"
+        : `服务器解析失败（HTTP ${response.status}），请稍后重试或查看部署日志`,
     );
   }
 }

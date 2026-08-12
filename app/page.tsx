@@ -202,7 +202,7 @@ export default function Home() {
             <button
               className="exit-demo"
               onClick={() => {
-                if (!confirm("退出示例并返回初始页面吗？示例中的操作不会保留。")) return;
+                if (!confirm("退出示例并返回初始页面吗？示例中的操作不会保留")) return;
                 clearData();
                 setData(emptyData());
                 setTab("dashboard");
@@ -297,7 +297,7 @@ function Onboarding({
           </button>
           <span className="eyebrow">手动建档</span>
           <h1>创建你的培养方案</h1>
-          <p>先填写基本信息，课程类别与课程稍后在课程管理中添加。</p>
+          <p>先填写基本信息，课程类别与课程稍后在课程管理中添加</p>
           <div className="form-grid">
             <label className="wide">
               方案名称
@@ -372,10 +372,10 @@ function Onboarding({
         <h1>
           规划每一学分，
           <br />
-          <em>走稳毕业每一步。</em>
+          <em>走稳毕业每一步</em>
         </h1>
         <p>
-          导入培养方案与成绩单，快速看清完成进度、课程缺口，并安排未来学期。
+          导入培养方案与成绩单，快速看清完成进度、课程缺口，并安排未来学期
         </p>
         <div className="choice-grid">
           <button
@@ -426,7 +426,7 @@ function Dashboard({
           <p>
             距离培养方案要求还差{" "}
             {Math.max(0, progress.totalRequired - progress.counted)}{" "}
-            学分，继续保持节奏。
+            学分，继续保持节奏
           </p>
           <div className="hero-actions">
             <button className="primary" onClick={() => go("plan")}>
@@ -786,7 +786,7 @@ function CategoryManager({
     ).length;
     if (used) {
       alert(
-        `“${category.name}”下仍有 ${used} 门课程，请先在课程列表中修改这些课程的类别。`,
+        `“${category.name}”下仍有 ${used} 门课程，请先在课程列表中修改这些课程的类别`,
       );
       return;
     }
@@ -816,7 +816,7 @@ function CategoryManager({
         <div>
           <span className="eyebrow">培养方案模块</span>
           <h2>课程类别管理</h2>
-          <p>这里的修改会同步到进度看板和所有课程的类别选择器。</p>
+          <p>这里的修改会同步到进度看板和所有课程的类别选择器</p>
         </div>
         <button className="primary" onClick={() => setEditing("new")}>
           <Plus size={17} />
@@ -1155,7 +1155,7 @@ function Planner({
         <div>
           <span className="eyebrow">未来安排</span>
           <h2>把剩余课程分配到每个学期</h2>
-          <p>系统只统计学分负担，开课安排与先修要求请自行确认。</p>
+          <p>系统只统计学分负担，开课安排与先修要求请自行确认</p>
         </div>
         <div className="add-sem">
           <input
@@ -1183,7 +1183,7 @@ function Planner({
         <div>
           <span className="eyebrow">负担提醒</span>
           <h3>单学期学分提醒线</h3>
-          <p>超过阈值仅提示，不会阻止安排课程。</p>
+          <p>超过阈值仅提示，不会阻止安排课程</p>
         </div>
         <div className="threshold">
           <input
@@ -1310,7 +1310,7 @@ function Planner({
           <div className="empty-plan">
             <CalendarDays size={38} />
             <h3>还没有未来学期</h3>
-            <p>在上方输入学期名称，开始安排剩余课程。</p>
+            <p>在上方输入学期名称，开始安排剩余课程</p>
           </div>
         )}
       </div>
@@ -1378,7 +1378,7 @@ function Importer({
       } else
         setMessage(
           result.message ||
-            "已提取文件，但需要配置 OPENAI_API_KEY 才能结构化解析。",
+            "已提取文件，但需要配置 OPENAI_API_KEY 才能结构化解析",
         );
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "解析失败");
@@ -1398,8 +1398,8 @@ function Importer({
             update((current) => ({ ...current, curriculum }));
             setMessage(
               review.type === "curriculum"
-                ? `已确认并导入 ${curriculum.courses.length} 门课程。`
-                : "成绩单匹配结果已写入学分进度。",
+                ? `已确认并导入 ${curriculum.courses.length} 门课程`
+                : "成绩单匹配结果已写入学分进度",
             );
             setReview(null);
           }}
@@ -1435,7 +1435,7 @@ function Importer({
         </h2>
         <p>
           支持文字型 PDF 和 DOCX；扫描型 PDF 的结果可能不完整，所有 AI
-          结果均需人工确认。
+          结果均需人工确认
         </p>
         {type === "curriculum" && (
           <label className="target-major-field">
@@ -1446,7 +1446,7 @@ function Importer({
               placeholder="请输入完整专业名称，如：哲学专业"
             />
             <small>
-              整本培养方案包含多个专业时，系统将先定位此专业再解析。
+              整本培养方案包含多个专业时，系统将先定位此专业再解析
             </small>
           </label>
         )}
@@ -1555,7 +1555,7 @@ function AISettings() {
         model.trim() || providerDefaults[provider].model,
       );
       setStatus("ok");
-      setMessage("连接成功。文件导入将使用此会话中的 AI 配置。");
+      setMessage("连接成功文件导入将使用此会话中的 AI 配置");
     } catch (error) {
       setStatus("error");
       setMessage(error instanceof Error ? error.message : "连接失败");
@@ -1569,7 +1569,7 @@ function AISettings() {
     sessionStorage.removeItem("openai-model");
     setKey("");
     setStatus("idle");
-    setMessage("已移除当前会话中的 API Key。");
+    setMessage("已移除当前会话中的 API Key");
   }
 
   return (
@@ -1587,7 +1587,7 @@ function AISettings() {
               : "未连接"}
         </span>
       </div>
-      <p>密钥只保存在当前浏览器会话，不写入本地数据库或备份。</p>
+      <p>密钥只保存在当前浏览器会话，不写入本地数据库或备份</p>
       <div className="ai-form">
         <label>
           模型供应商
@@ -1705,7 +1705,7 @@ function DataSettings({
       <section className="panel">
         <span className="eyebrow">本地备份</span>
         <h3>导出或恢复数据</h3>
-        <p>备份不包含原始文件、具体成绩或 API 密钥。</p>
+        <p>备份不包含原始文件、具体成绩或 API 密钥</p>
         <div className="button-row">
           <button className="primary" onClick={download}>
             <Download size={17} />
@@ -1727,7 +1727,7 @@ function DataSettings({
       <section className="panel danger-zone">
         <span className="eyebrow warn">危险操作</span>
         <h3>清空所有本地数据</h3>
-        <p>该操作不可撤销，请先导出备份。</p>
+        <p>该操作不可撤销，请先导出备份</p>
         <button
           className="danger-button"
           onClick={() => confirm("确定清空培养方案和所有进度吗？") && reset()}

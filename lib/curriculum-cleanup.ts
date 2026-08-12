@@ -45,7 +45,7 @@ export function cleanCurriculum(curriculum: Curriculum): Curriculum {
   const warnings = [...curriculum.warnings];
   if (pseudoCourses.length)
     warnings.push(
-      `已将 ${pseudoCourses.map((course) => `“${course.name}”`).join("、")} 从具体课程改判为课程类别；请确认其具体课程是否已从学科大类课程表提取。`,
+      `已将 ${pseudoCourses.map((course) => `“${course.name}”`).join("、")} 从具体课程改判为课程类别；请确认其具体课程是否已从学科大类课程表提取`,
     );
   return {
     ...curriculum,

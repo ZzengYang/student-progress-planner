@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     );
     if (!rate.allowed)
       return NextResponse.json(
-        { error: "连接测试过于频繁，请稍后再试。" },
+        { error: "连接测试过于频繁，请稍后再试" },
         { status: 429, headers: { "Retry-After": String(rate.retryAfter) } },
       );
     const key = request.headers.get("x-openai-key");

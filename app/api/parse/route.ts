@@ -196,7 +196,7 @@ export async function POST(request: Request) {
     );
     if (!rate.allowed)
       return NextResponse.json(
-        { error: "解析请求过于频繁，请稍后再试。" },
+        { error: "解析请求过于频繁，请稍后再试" },
         {
           status: 429,
           headers: { "Retry-After": String(rate.retryAfter) },
@@ -228,7 +228,7 @@ export async function POST(request: Request) {
     if (type === "curriculum" && targetMajor && !selected.found)
       return NextResponse.json(
         {
-          error: `未在文件文字中找到“${targetMajor}”。请核对专业全称，或确认该 PDF 不是扫描图片。`,
+          error: `未在文件文字中找到“${targetMajor}”请核对专业全称，或确认该 PDF 不是扫描图片`,
         },
         { status: 422 },
       );
@@ -238,24 +238,24 @@ export async function POST(request: Request) {
       (provider.id === "openai" ? process.env.OPENAI_API_KEY : undefined);
     if (!key)
       return NextResponse.json({
-        message: "文件文字提取成功。请在“AI 与数据”中连接 AI 服务后重新解析。",
+        message: "文件文字提取成功请在“AI 与数据”中连接 AI 服务后重新解析",
         extractedCharacters: text.length,
       });
     const outputSchema = schemaFor(type);
     const baseSystemPrompt =
       type === "recommendation-transcript"
-        ? "你是中国高校推免成绩单结构化助手。逐行提取课程名称、成绩单原文课程类别、学分、最终成绩和成绩单中的学分绩点总值。注意：学分绩点是课程学分乘以单科绩点后的总值，不要把它误认为单科绩点。最终成绩必须保留原文字符串，包括数字、A、P、合格、优秀等；缺失字段必须为 null，不得猜测或换算等级制成绩。不要分析或筛选核心课程。疑似重复、重修、补考、字段歧义写入 warnings。"
+        ? "你是中国高校推免成绩单结构化助手逐行提取课程名称、成绩单原文课程类别、学分、最终成绩和成绩单中的学分绩点总值注意：学分绩点是课程学分乘以单科绩点后的总值，不要把它误认为单科绩点最终成绩必须保留原文字符串，包括数字、A、P、合格、优秀等；缺失字段必须为 null，不得猜测或换算等级制成绩不要分析或筛选核心课程疑似重复、重修、补考、字段歧义写入 warnings"
         : type === "transcript"
-          ? "你是成绩单结构化助手。只提取课程、学分、成绩单原文中的课程类别和是否通过，不分析 GPA。必须逐行读取成绩单的课程类别、课程性质或课程归属列：只要原文提供了类别，就必须原样写入 categoryId，不得遗漏、概括或自行改名；只有原文确实没有类别字段时 categoryId 才能为 null。数字成绩默认60分及格；不明确的内容写入 warnings。"
-          : `你是中国高校培养方案结构化助手。当前文件可能包含“学校通识方案→学科大类方案→具体专业方案”三级结构。你必须合并目标专业“${targetMajor || "文档中唯一专业"}”和它所属学科大类的证据，禁止混入其他大类或专业。
+          ? "你是成绩单结构化助手只提取课程、学分、成绩单原文中的课程类别和是否通过，不分析 GPA必须逐行读取成绩单的课程类别、课程性质或课程归属列：只要原文提供了类别，就必须原样写入 categoryId，不得遗漏、概括或自行改名；只有原文确实没有类别字段时 categoryId 才能为 null数字成绩默认60分及格；不明确的内容写入 warnings"
+          : `你是中国高校培养方案结构化助手当前文件可能包含“学校通识方案→学科大类方案→具体专业方案”三级结构你必须合并目标专业“${targetMajor || "文档中唯一专业"}”和它所属学科大类的证据，禁止混入其他大类或专业
 
 关键判定规则：
-1. “思想政治理论课、公共外语、公共数学、数据与信息技术平台、通识课程群、公共体育、部类共同课、专业核心课、个性化选修课”等是课程类别/课程组，不是具体课程，必须放入 categories，绝不能直接作为 courses。
-2. 最低学分要求表只定义类别和要求学分；具体课程只能来自具有“课程名称、课程编码、学分、开课学期”等列的课程安排表。
-3. 专业方案若用“详见某某培养方案”引用大类课程，必须从提供的学科大类区段找到具体课程并合并。例如类别要求19学分不等于存在一门19学分课程。
-4. categories 使用扁平但清晰的名称（如“通识模块 / 思想政治理论课”）；每门具体课程必须归入最精确类别。
-5. 提取总学分、全部课程类别、专业核心课、专业选修课及大类公共课程。缺少课程明细、无法确认归属或证据截断时写入 warnings，不得自行补造。
-6. 返回的 major 必须是目标专业。所有 id 使用简短且唯一的英文数字组合。`;
+1. “思想政治理论课、公共外语、公共数学、数据与信息技术平台、通识课程群、公共体育、部类共同课、专业核心课、个性化选修课”等是课程类别/课程组，不是具体课程，必须放入 categories，绝不能直接作为 courses
+2. 最低学分要求表只定义类别和要求学分；具体课程只能来自具有“课程名称、课程编码、学分、开课学期”等列的课程安排表
+3. 专业方案若用“详见某某培养方案”引用大类课程，必须从提供的学科大类区段找到具体课程并合并例如类别要求19学分不等于存在一门19学分课程
+4. categories 使用扁平但清晰的名称（如“通识模块 / 思想政治理论课”）；每门具体课程必须归入最精确类别
+5. 提取总学分、全部课程类别、专业核心课、专业选修课及大类公共课程缺少课程明细、无法确认归属或证据截断时写入 warnings，不得自行补造
+6. 返回的 major 必须是目标专业所有 id 使用简短且唯一的英文数字组合`;
     const response = await fetch(provider.url, {
       method: "POST",
       signal: AbortSignal.timeout(120000),
@@ -273,7 +273,7 @@ export async function POST(request: Request) {
             role: "system",
             content: provider.supportsJsonSchema
               ? baseSystemPrompt
-              : `${baseSystemPrompt}\n只返回合法 JSON，不要使用 Markdown。输出必须严格符合以下 JSON Schema：\n${JSON.stringify(outputSchema.schema)}`,
+              : `${baseSystemPrompt}\n只返回合法 JSON，不要使用 Markdown输出必须严格符合以下 JSON Schema：\n${JSON.stringify(outputSchema.schema)}`,
           },
           {
             role: "user",
@@ -281,7 +281,7 @@ export async function POST(request: Request) {
               type === "curriculum" && targetMajor
                 ? `目标专业：${targetMajor}
 推断所属学科大类：${selected.disciplineName || "未能自动定位，请根据目录证据判断"}
-该专业在全文中匹配到 ${selected.occurrences} 处。
+该专业在全文中匹配到 ${selected.occurrences} 处
 
 【文档目录/开头证据】
 ${selected.outlineText.slice(0, 8_000)}
@@ -313,7 +313,7 @@ ${selected.text.slice(0, 48_000)}`
         ...(parsed.warnings || []),
         ...(parsed.curriculum.warnings || []),
         ...(!selected.disciplineName
-          ? ["未能从文档结构自动定位所属学科大类，请确认大类公共课程是否完整。"]
+          ? ["未能从文档结构自动定位所属学科大类，请确认大类公共课程是否完整"]
           : []),
       ];
       const returnedMajor = String(parsed.curriculum?.major || "");
@@ -325,13 +325,13 @@ ${selected.text.slice(0, 48_000)}`
       ) {
         parsed.warnings = [
           ...(parsed.warnings || []),
-          `AI 返回的专业“${returnedMajor || "未识别"}”与目标专业“${targetMajor}”不一致，请重点校对。`,
+          `AI 返回的专业“${returnedMajor || "未识别"}”与目标专业“${targetMajor}”不一致，请重点校对`,
         ];
       }
       if (!parsed.curriculum.courses?.length)
         return NextResponse.json(
           {
-            error: `已定位“${targetMajor}”及“${selected.disciplineName || "未知学科大类"}”，但未从课程安排表提取到具体课程。请确认 PDF 表格文字可以复制，或换用 DOCX/经过 OCR 的 PDF 后重试。`,
+            error: `已定位“${targetMajor}”及“${selected.disciplineName || "未知学科大类"}”，但未从课程安排表提取到具体课程请确认 PDF 表格文字可以复制，或换用 DOCX/经过 OCR 的 PDF 后重试`,
           },
           { status: 422 },
         );

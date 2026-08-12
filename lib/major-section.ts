@@ -50,7 +50,7 @@ export function selectMajorSection(
   if (!positions.length)
     return { text: source.slice(0, maxLength), found: false, occurrences: 0 };
 
-  // compactSource 的索引与原文并非一一对应，因此用专业名称首尾字符在原文中寻找候选区段。
+  // compactSource 的索引与原文并非一一对应，因此用专业名称首尾字符在原文中寻找候选区段
   const rawCandidates: number[] = [];
   const variants = [
     targetMajor.trim(),
@@ -100,7 +100,7 @@ export function selectCurriculumEvidence(
     ...source.matchAll(/([^\n\r]{2,30}学科大类本科生培养方案)/g),
   ].map((match) => ({ name: match[1].trim(), index: match.index ?? 0 }));
 
-  // 优先在目录/文档开头寻找“专业 → 学科大类”的层级关系，避免用正文物理顺序误判。
+  // 优先在目录/文档开头寻找“专业 → 学科大类”的层级关系，避免用正文物理顺序误判
   const directoryRange = Math.min(source.length, 80_000);
   const directory = source.slice(0, directoryRange);
   const majorVariants = [

@@ -142,7 +142,7 @@ function CoreScorePanel({
     if (
       data.recommendation.generatedCore &&
       !confirm(
-        "重新上传会替换当前课程识别结果，但不会立即覆盖已生成的核心课成绩。确认继续吗？",
+        "重新上传会替换当前课程识别结果，但不会立即覆盖已生成的核心课成绩确认继续吗？",
       )
     ) {
       event.target.value = "";
@@ -196,7 +196,7 @@ function CoreScorePanel({
       );
       setCourses(next);
       setEditing(true);
-      setMessage(`已识别 ${next.length} 门课程，请逐项确认后选择计入范围。`);
+      setMessage(`已识别 ${next.length} 门课程，请逐项确认后选择计入范围`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "解析失败");
     } finally {
@@ -255,7 +255,7 @@ function CoreScorePanel({
         <div>
           <span className="eyebrow">推免核心绩</span>
           <h2>核心课成绩计算</h2>
-          <p>成绩单数据独立保存，不影响毕业进度与课程管理。</p>
+          <p>成绩单数据独立保存，不影响毕业进度与课程管理</p>
         </div>
         <div className="score-result">
           <span>
@@ -330,7 +330,7 @@ function CoreScorePanel({
       {generated && hasChanges && (
         <div className="recommendation-warning">
           <AlertTriangle size={17} />
-          <span>课程选择或计算数据已变化，请重新生成核心课成绩。</span>
+          <span>课程选择或计算数据已变化，请重新生成核心课成绩</span>
         </div>
       )}
       {!!categories.length && (
@@ -388,7 +388,8 @@ function CoreScorePanel({
               const hasRequiredData = calculationMethod
                 ? courseHasRequiredData(course, calculationMethod)
                 : false;
-              const isPassOnly = !numericFinalGrade(course.finalGrade);
+              const isPassOnly =
+                numericFinalGrade(course.finalGrade) === undefined;
               const group = course.included ? 0 : hasRequiredData ? 1 : 2;
               const previous = displayedCourses[index - 1];
               const previousGroup = previous
@@ -416,19 +417,34 @@ function CoreScorePanel({
                       <input
                         type="checkbox"
                         checked={course.included}
-                        disabled={!editing || !hasRequiredData}
+                        disabled={!editing || !method}
                         title={
-                          !hasRequiredData
-                            ? "请先补全当前计算方式需要的数据"
+                          isPassOnly
+                            ? "等级制或合格制课程需二次确认并人工换算后才能计算"
+                            : !hasRequiredData
+                              ? "请先补全当前计算方式需要的数据"
                             : !course.confirmed
                               ? "已选择；确认无误后才会进入计算"
                               : ""
                         }
-                        onChange={(event) =>
-                          patchCourse(course.id, {
-                            included: event.target.checked,
-                          })
-                        }
+                        onChange={(event) => {
+                          const included = event.target.checked;
+                          if (
+                            included &&
+                            isPassOnly &&
+                            !confirm(
+                              `“${course.name}”是等级制或合格制课程，未人工换算时不会参与计算\n\n仍要计入吗？确认后请将最终成绩改为数字，并补全当前计算方式所需数据`,
+                            )
+                          ) {
+                            return;
+                          }
+                          patchCourse(course.id, { included });
+                          if (included && isPassOnly) {
+                            setMessage(
+                              `已勾选“${course.name}”，请先将最终成绩人工换算为数字，否则无法提交计算`,
+                            );
+                          }
+                        }}
                       />
                     </td>
                     <td>
@@ -549,7 +565,7 @@ function CoreScorePanel({
           <div className="recommendation-empty">
             <FileText size={30} />
             <b>尚未导入推免成绩单</b>
-            <span>上传 PDF 后，系统会先进入可编辑、可确认的课程清单。</span>
+            <span>上传 PDF 后，系统会先进入可编辑、可确认的课程清单</span>
           </div>
         )}
       </section>
@@ -563,10 +579,10 @@ function CoreScorePanel({
             </b>
             <span>
               {generated && !hasChanges
-                ? "正式核心课成绩已同步至综测。"
+                ? "正式核心课成绩已同步至综测"
                 : generated
-                  ? "检测到影响结果的变化，请重新生成后同步至综测。"
-                  : "点击后生成正式核心课成绩，结果将同步至综测。"}
+                  ? "检测到影响结果的变化，请重新生成后同步至综测"
+                  : "点击后生成正式核心课成绩，结果将同步至综测"}
             </span>
           </div>
           <button
@@ -576,14 +592,20 @@ function CoreScorePanel({
             }
             onClick={() => {
               if (!method) {
-                setMessage("请先选择成绩计算方式，再开始计算。");
+                setMessage("请先选择成绩计算方式，再开始计算");
                 return;
               }
               if (!canGenerate || invalidSelected.length) {
+                const unconverted = invalidSelected.filter(
+                  (course) =>
+                    numericFinalGrade(course.finalGrade) === undefined,
+                );
                 setMessage(
-                  invalidSelected.length
-                    ? `请补全已计入课程的学分及当前计算方式所需成绩后再提交（尚有 ${invalidSelected.length} 门）。`
-                    : "学分可以填写 0，但所选课程的学分合计必须大于 0 才能计算。",
+                  unconverted.length
+                    ? `已计入课程中有 ${unconverted.length} 门等级制或合格制课程尚未人工换算，请将最终成绩改为数字后再提交`
+                    : invalidSelected.length
+                      ? `请补全已计入课程的学分及当前计算方式所需成绩后再提交（尚有 ${invalidSelected.length} 门）`
+                      : "学分可以填写 0，但所选课程的学分合计必须大于 0 才能计算",
                 );
                 return;
               }
@@ -665,7 +687,7 @@ function CompositePanel({
                 : "尚未选择核心课成绩计算口径"}
           </span>
           <h2>推免综测成绩计算</h2>
-          <p>请根据本校规则保持各指标量纲一致；权重合计必须等于 100%。</p>
+          <p>请根据本校规则保持各指标量纲一致；权重合计必须等于 100%</p>
         </div>
         <div className={`score-result ${result.valid ? "" : "invalid"}`}>
           <span>推免综测成绩</span>
@@ -676,7 +698,7 @@ function CompositePanel({
       {!result.valid && (
         <div className="recommendation-warning">
           <AlertTriangle size={17} />
-          <span>权重合计必须严格等于 100%，当前为 {result.totalWeight}%。</span>
+          <span>权重合计必须严格等于 100%，当前为 {result.totalWeight}%</span>
         </div>
       )}
       <section className="table-card metric-table">
