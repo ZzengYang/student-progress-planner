@@ -98,6 +98,34 @@ export default function Home() {
   useEffect(() => {
     if (hydrated) void saveData(data);
   }, [data, hydrated]);
+  useEffect(() => {
+    const stopNumberStepping = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLInputElement &&
+        target.type === "number" &&
+        (event.key === "ArrowUp" || event.key === "ArrowDown")
+      ) {
+        event.preventDefault();
+      }
+    };
+    const stopNumberWheel = (event: WheelEvent) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLInputElement &&
+        target.type === "number" &&
+        document.activeElement === target
+      ) {
+        target.blur();
+      }
+    };
+    document.addEventListener("keydown", stopNumberStepping);
+    document.addEventListener("wheel", stopNumberWheel, { passive: true });
+    return () => {
+      document.removeEventListener("keydown", stopNumberStepping);
+      document.removeEventListener("wheel", stopNumberWheel);
+    };
+  }, []);
 
   const update = (fn: (current: AppData) => AppData) =>
     setData((current) => fn(current));

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, Fragment, useMemo, useRef, useState } from "react";
+import { ChangeEvent, Fragment, useRef, useState } from "react";
 import {
   AlertTriangle,
   Check,
@@ -15,7 +15,6 @@ import {
   calculateComposite,
   calculateCoreScore,
   coreSelectionSignature,
-  courseCanCalculate,
   courseHasRequiredData,
   numericFinalGrade,
   sortCoursesAfterGeneration,
@@ -39,10 +38,6 @@ export function RecommendationCalculator({
 }) {
   const [view, setView] = useState<View>("core");
   const recommendation = data.recommendation;
-  const coreResult = useMemo(
-    () => calculateCoreScore(recommendation.courses, recommendation.method),
-    [recommendation.courses, recommendation.method],
-  );
   const officialCoreResult = recommendation.generatedCore || {
     score: 0,
     selectedCount: 0,
@@ -93,7 +88,6 @@ export function RecommendationCalculator({
           result={officialCoreResult}
           updateRecommendation={updateRecommendation}
           syncCoreMetric={syncCoreMetric}
-          proceed={() => setView("composite")}
         />
       ) : (
         <CompositePanel
@@ -112,7 +106,6 @@ function CoreScorePanel({
   result,
   updateRecommendation,
   syncCoreMetric,
-  proceed,
 }: {
   data: AppData;
   result: Pick<
@@ -121,7 +114,6 @@ function CoreScorePanel({
   >;
   updateRecommendation: (patch: Partial<AppData["recommendation"]>) => void;
   syncCoreMetric: (score: number) => void;
-  proceed: () => void;
 }) {
   const { method, courses } = data.recommendation;
   const [busy, setBusy] = useState(false);
@@ -217,31 +209,42 @@ function CoreScorePanel({
     updateRecommendation({ method: next });
   }
 
-  const currentSignature = coreSelectionSignature(courses, method);
   const generated = data.recommendation.generatedCore;
+  const calculationMethod = method ?? generated?.method ?? null;
+  const currentSignature = calculationMethod
+    ? coreSelectionSignature(courses, calculationMethod)
+    : "";
   const hasChanges = !generated || generated.signature !== currentSignature;
   const selectedCount = courses.filter((course) => course.included).length;
   const selectedCredits = courses
     .filter((course) => course.included)
     .reduce((sum, course) => sum + course.credits, 0);
   const canGenerate =
+    method !== null &&
     selectedCount > 0 &&
     selectedCredits > 0 &&
     courses
       .filter((course) => course.included)
       .every((course) => courseHasRequiredData(course, method));
   const invalidSelected = courses.filter(
-    (course) => course.included && !courseHasRequiredData(course, method),
+    (course) =>
+      course.included &&
+      (!method || !courseHasRequiredData(course, method)),
   );
   const displayedCourses = generated
     ? [
         ...courses.filter((course) => course.included),
         ...courses.filter(
-          (course) => !course.included && courseHasRequiredData(course, method),
+          (course) =>
+            !course.included &&
+            !!calculationMethod &&
+            courseHasRequiredData(course, calculationMethod),
         ),
         ...courses.filter(
           (course) =>
-            !course.included && !courseHasRequiredData(course, method),
+            !course.included &&
+            (!calculationMethod ||
+              !courseHasRequiredData(course, calculationMethod)),
         ),
       ]
     : courses;
@@ -256,7 +259,11 @@ function CoreScorePanel({
         </div>
         <div className="score-result">
           <span>
-            {generated?.method === "gpa" ? "平均 GPA" : "平均课程成绩"}
+            {generated
+              ? generated.method === "gpa"
+                ? "平均 GPA"
+                : "平均课程成绩"
+              : "尚未生成核心课成绩"}
           </span>
           <b>
             {generated
@@ -287,6 +294,9 @@ function CoreScorePanel({
             百分制加权平均
           </button>
         </div>
+        {!method && (
+          <span className="method-required">请先选择一种成绩计算方式</span>
+        )}
         <input ref={input} hidden type="file" accept=".pdf" onChange={upload} />
         <button
           className="primary"
@@ -330,6 +340,7 @@ function CoreScorePanel({
             const selectable = courses.filter(
               (course) =>
                 course.category === category &&
+                !!method &&
                 courseHasRequiredData(course, method),
             );
             const allSelected =
@@ -339,11 +350,12 @@ function CoreScorePanel({
               <button
                 key={category}
                 className={allSelected ? "selected" : ""}
-                disabled={!editing}
+                disabled={!editing || !method}
                 onClick={() =>
                   setCourses(
                     courses.map((course) =>
                       course.category === category &&
+                      !!method &&
                       courseHasRequiredData(course, method)
                         ? { ...course, included: !allSelected }
                         : course,
@@ -373,21 +385,24 @@ function CoreScorePanel({
           </thead>
           <tbody>
             {displayedCourses.map((course, index) => {
-              const hasRequiredData = courseHasRequiredData(course, method);
+              const hasRequiredData = calculationMethod
+                ? courseHasRequiredData(course, calculationMethod)
+                : false;
               const isPassOnly = !numericFinalGrade(course.finalGrade);
               const group = course.included ? 0 : hasRequiredData ? 1 : 2;
               const previous = displayedCourses[index - 1];
               const previousGroup = previous
                 ? previous.included
                   ? 0
-                  : courseHasRequiredData(previous, method)
+                  : calculationMethod &&
+                      courseHasRequiredData(previous, calculationMethod)
                     ? 1
                     : 2
                 : -1;
               const groupLabels = [
                 `已计入核心绩（${courses.filter((item) => item.included).length} 门）`,
-                `未计入但可计算（${courses.filter((item) => !item.included && courseHasRequiredData(item, method)).length} 门）`,
-                `暂不可计算（${courses.filter((item) => !item.included && !courseHasRequiredData(item, method)).length} 门）`,
+                `未计入但可计算（${courses.filter((item) => !item.included && !!calculationMethod && courseHasRequiredData(item, calculationMethod)).length} 门）`,
+                `暂不可计算（${courses.filter((item) => !item.included && (!calculationMethod || !courseHasRequiredData(item, calculationMethod))).length} 门）`,
               ];
               return (
                 <Fragment key={course.id}>
@@ -551,13 +566,19 @@ function CoreScorePanel({
                 ? "正式核心课成绩已同步至综测。"
                 : generated
                   ? "检测到影响结果的变化，请重新生成后同步至综测。"
-                  : "点击后生成正式核心课成绩并进入下一步。"}
+                  : "点击后生成正式核心课成绩，结果将同步至综测。"}
             </span>
           </div>
           <button
             className="primary"
-            disabled={selectedCount === 0 || !hasChanges || !editing}
+            disabled={
+              !method || selectedCount === 0 || !hasChanges || !editing
+            }
             onClick={() => {
+              if (!method) {
+                setMessage("请先选择成绩计算方式，再开始计算。");
+                return;
+              }
               if (!canGenerate || invalidSelected.length) {
                 setMessage(
                   invalidSelected.length
@@ -583,7 +604,6 @@ function CoreScorePanel({
               });
               syncCoreMetric(nextResult.score);
               setEditing(false);
-              proceed();
             }}
           >
             <Check size={17} />
@@ -598,7 +618,9 @@ function CoreScorePanel({
       <div className="formula-card">
         <b>当前公式</b>
         <span>
-          {method === "gpa"
+          {!method
+            ? "请选择成绩计算方式后查看对应公式"
+            : method === "gpa"
             ? "平均 GPA = 学分绩点之和 ÷ 所选课程学分之和"
             : "平均成绩 = Σ（课程学分 × 最终成绩）÷ 所选课程学分之和"}
         </span>
@@ -618,7 +640,7 @@ function CompositePanel({
   metrics,
   updateMetrics,
 }: {
-  method: RecommendationMethod;
+  method: RecommendationMethod | null;
   coreScore: number;
   metrics: RecommendationMetric[];
   updateMetrics: (metrics: RecommendationMetric[]) => void;
@@ -636,7 +658,11 @@ function CompositePanel({
       <section className="recommendation-hero composite-hero">
         <div>
           <span className="eyebrow">
-            {method === "gpa" ? "当前按 GPA 口径计算" : "当前按百分制口径计算"}
+            {method === "gpa"
+              ? "当前按 GPA 口径计算"
+              : method === "percentage"
+                ? "当前按百分制口径计算"
+                : "尚未选择核心课成绩计算口径"}
           </span>
           <h2>推免综测成绩计算</h2>
           <p>请根据本校规则保持各指标量纲一致；权重合计必须等于 100%。</p>

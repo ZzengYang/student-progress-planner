@@ -25,13 +25,27 @@ export async function loadData(): Promise<AppData> {
       request.onsuccess = () => {
         const fallback = emptyData();
         const stored = request.result as AppData | undefined;
+        const storedRecommendation = stored?.recommendation;
+        const recommendation = storedRecommendation
+          ? {
+              ...fallback.recommendation,
+              ...storedRecommendation,
+              // Earlier versions silently defaulted an empty calculator to
+              // percentage mode. Before the first formal result, always ask
+              // for an explicit choice; an existing formal result keeps its
+              // recorded calculation method.
+              method: storedRecommendation.generatedCore
+                ? storedRecommendation.method ??
+                  storedRecommendation.generatedCore.method
+                : null,
+            }
+          : fallback.recommendation;
         resolve(
           stored
             ? {
                 ...fallback,
                 ...stored,
-                recommendation:
-                  stored.recommendation || fallback.recommendation,
+                recommendation,
               }
             : fallback,
         );

@@ -77,7 +77,7 @@ export interface GeneratedCoreScore {
 }
 
 export interface RecommendationData {
-  method: RecommendationMethod;
+  method: RecommendationMethod | null;
   courses: RecommendationCourse[];
   metrics: RecommendationMetric[];
   generatedCore?: GeneratedCoreScore;
@@ -98,7 +98,7 @@ export const emptyData = (): AppData => ({
   semesters: [],
   overloadThreshold: 24,
   recommendation: {
-    method: "percentage",
+    method: null,
     courses: [],
     metrics: [
       {
