@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import mammoth from "mammoth";
-import { PDFParse } from "pdf-parse";
+import { DOMMatrix, ImageData, Path2D } from "@napi-rs/canvas";
 import { getProvider } from "@/lib/ai-providers";
 import { selectCurriculumEvidence } from "@/lib/major-section";
 import { cleanCurriculum } from "@/lib/curriculum-cleanup";
@@ -8,9 +8,15 @@ import { checkRateLimit, clientAddress } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
+// pdfjs expects these browser geometry primitives at module initialization.
+// Node does not provide them, so install the native canvas equivalents before
+// dynamically importing pdf-parse (required by Vercel's server runtime).
+Object.assign(globalThis, { DOMMatrix, ImageData, Path2D });
+
 async function extractText(file: File) {
   const buffer = Buffer.from(await file.arrayBuffer());
   if (file.name.toLowerCase().endsWith(".pdf")) {
+    const { PDFParse } = await import("pdf-parse");
     const parser = new PDFParse({ data: buffer });
     try {
       return (await parser.getText()).text;
