@@ -335,4 +335,77 @@
     align-items: stretch;
     flex-direction: column;
   }
+  .recommendation-table,
+  .metric-table {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+  .recommendation-table table,
+  .recommendation-table tbody,
+  .recommendation-table tr,
+  .recommendation-table td,
+  .metric-table table,
+  .metric-table tbody,
+  .metric-table tr,
+  .metric-table td {
+    display: block;
+    width: 100%;
+  }
+  .recommendation-table table,
+  .metric-table table {
+    min-width: 0;
+  }
+  .recommendation-table thead,
+  .metric-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .recommendation-table tr:not(.recommendation-group),
+  .metric-table tr {
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    border: 1px solid #e2e6ef;
+    border-radius: 12px;
+    background: #fff;
+  }
+  .recommendation-table td,
+  .metric-table td {
+    display: grid;
+    grid-template-columns: 82px minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid #f0f2f6;
+    text-align: left !important;
+  }
+  .recommendation-table td::before,
+  .metric-table td::before {
+    content: attr(data-label);
+    color: #7d889a;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .recommendation-table td:last-child,
+  .metric-table td:last-child {
+    border-bottom: 0;
+  }
+  .recommendation-table .recommendation-group {
+    margin: 10px 0 6px;
+  }
+  .recommendation-table .recommendation-group .mobile-card-group {
+    display: block;
+    padding: 9px 12px;
+    border: 0;
+  }
+  .recommendation-table .mobile-card-group::before {
+    content: none;
+  }
+  .metric-source {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
 }

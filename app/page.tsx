@@ -54,6 +54,7 @@ import {
   type ParseReview,
 } from "@/components/parse-review-dialog";
 import { RecommendationCalculator } from "@/components/recommendation-calculator";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 
 type Tab =
   | "dashboard"
@@ -82,22 +83,74 @@ const uid = () => crypto.randomUUID();
 export default function Home() {
   const [data, setData] = useState<AppData>(emptyData());
   const [hydrated, setHydrated] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [storageError, setStorageError] = useState("");
+  const [saveState, setSaveState] = useState<"saved" | "saving" | "error">(
+    "saved",
+  );
   const [tab, setTab] = useState<Tab>("dashboard");
   const [mobileNav, setMobileNav] = useState(false);
   const [courseView, setCourseView] = useState<"courses" | "categories">(
     "courses",
   );
   const [courseNavOpen, setCourseNavOpen] = useState(true);
+  const latestData = useRef(data);
+  const saveRevision = useRef(0);
 
   useEffect(() => {
-    loadData().then((stored) => {
-      setData(stored);
-      setHydrated(true);
-    });
-  }, []);
+    let active = true;
+    setStorageError("");
+    loadData()
+      .then((stored) => {
+        if (!active) return;
+        setData(stored);
+        latestData.current = stored;
+        setHydrated(true);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setHydrated(false);
+        setStorageError(
+          error instanceof Error ? error.message : "读取本地数据失败",
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, [loadAttempt]);
   useEffect(() => {
-    if (hydrated) void saveData(data);
+    latestData.current = data;
+    if (!hydrated) return;
+    const revision = ++saveRevision.current;
+    setSaveState("saving");
+    const timer = window.setTimeout(() => {
+      saveData(data)
+        .then(() => {
+          if (revision === saveRevision.current) setSaveState("saved");
+        })
+        .catch(() => {
+          if (revision === saveRevision.current) setSaveState("error");
+        });
+    }, 350);
+    return () => window.clearTimeout(timer);
   }, [data, hydrated]);
+  useEffect(() => {
+    const flushWhenHidden = () => {
+      if (!hydrated || document.visibilityState !== "hidden") return;
+      const revision = ++saveRevision.current;
+      setSaveState("saving");
+      void saveData(latestData.current)
+        .then(() => {
+          if (revision === saveRevision.current) setSaveState("saved");
+        })
+        .catch(() => {
+          if (revision === saveRevision.current) setSaveState("error");
+        });
+    };
+    document.addEventListener("visibilitychange", flushWhenHidden);
+    return () =>
+      document.removeEventListener("visibilitychange", flushWhenHidden);
+  }, [hydrated]);
   useEffect(() => {
     const stopNumberStepping = (event: KeyboardEvent) => {
       const target = event.target;
@@ -131,7 +184,22 @@ export default function Home() {
     setData((current) => fn(current));
   const progress = useMemo(() => calculateProgress(data), [data]);
 
-  if (!hydrated) return <main className="loading">正在载入你的学业航线…</main>;
+  if (storageError)
+    return (
+      <main className="loading storage-recovery" role="alert">
+        <AlertTriangle size={32} />
+        <h1>无法读取本地数据</h1>
+        <p>{storageError}</p>
+        <p>为避免覆盖原有内容 应用已暂停自动保存</p>
+        <button
+          className="primary"
+          onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+        >
+          重试读取
+        </button>
+      </main>
+    );
+  if (!hydrated) return <main className="loading">正在载入本地数据</main>;
   if (!data.curriculum)
     return (
       <Onboarding
@@ -157,65 +225,136 @@ export default function Home() {
           {nav
             .filter((item) => item.id === "dashboard")
             .map((item) => (
-              <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => { setTab(item.id); setMobileNav(false); }}>
-                <item.icon size={19} />{item.label}
+              <button
+                key={item.id}
+                className={tab === item.id ? "nav-item active" : "nav-item"}
+                onClick={() => {
+                  setTab(item.id);
+                  setMobileNav(false);
+                }}
+              >
+                <item.icon size={19} />
+                {item.label}
               </button>
             ))}
           <button
-            className={tab === "courses" || tab === "import" ? "nav-item active" : "nav-item"}
+            className={
+              tab === "courses" || tab === "import"
+                ? "nav-item active"
+                : "nav-item"
+            }
+            aria-expanded={courseNavOpen}
+            aria-controls="course-management-nav"
             onClick={() => setCourseNavOpen((open) => !open)}
           >
             <BookOpen size={19} />
             课程管理
-            <ChevronDown className={courseNavOpen ? "nav-chevron open" : "nav-chevron"} size={16} />
+            <ChevronDown
+              className={courseNavOpen ? "nav-chevron open" : "nav-chevron"}
+              size={16}
+            />
           </button>
           {courseNavOpen && (
-            <div className="nav-children">
-              <button className={tab === "courses" && courseView === "courses" ? "active" : ""} onClick={() => { setCourseView("courses"); setTab("courses"); setMobileNav(false); }}>
+            <div className="nav-children" id="course-management-nav">
+              <button
+                className={
+                  tab === "courses" && courseView === "courses" ? "active" : ""
+                }
+                onClick={() => {
+                  setCourseView("courses");
+                  setTab("courses");
+                  setMobileNav(false);
+                }}
+              >
                 课程列表
               </button>
-              <button className={tab === "courses" && courseView === "categories" ? "active" : ""} onClick={() => { setCourseView("categories"); setTab("courses"); setMobileNav(false); }}>
+              <button
+                className={
+                  tab === "courses" && courseView === "categories"
+                    ? "active"
+                    : ""
+                }
+                onClick={() => {
+                  setCourseView("categories");
+                  setTab("courses");
+                  setMobileNav(false);
+                }}
+              >
                 课程类别
               </button>
-              <button className={tab === "import" ? "active" : ""} onClick={() => { setTab("import"); setMobileNav(false); }}>
+              <button
+                className={tab === "import" ? "active" : ""}
+                onClick={() => {
+                  setTab("import");
+                  setMobileNav(false);
+                }}
+              >
                 文件导入 <i>AI</i>
               </button>
             </div>
           )}
-          {nav.filter((item) => item.id !== "dashboard").map((item) => (
-            <button
-              key={item.id}
-              className={tab === item.id ? "nav-item active" : "nav-item"}
-              onClick={() => {
-                setTab(item.id);
-                setMobileNav(false);
-              }}
-            >
-              <item.icon size={19} />
-              {item.label}
-              {item.id === "import" && <i>AI</i>}
-            </button>
-          ))}
+          {nav
+            .filter((item) => item.id !== "dashboard")
+            .map((item) => (
+              <button
+                key={item.id}
+                className={tab === item.id ? "nav-item active" : "nav-item"}
+                onClick={() => {
+                  setTab(item.id);
+                  setMobileNav(false);
+                }}
+              >
+                <item.icon size={19} />
+                {item.label}
+                {item.id === "import" && <i>AI</i>}
+              </button>
+            ))}
         </nav>
         <div className="sidebar-foot">
-          {(data.curriculum.title.includes("示例") || data.curriculum.school === "示例大学") && (
+          {(data.curriculum.title.includes("示例") ||
+            data.curriculum.school === "示例大学") && (
             <button
               className="exit-demo"
               onClick={() => {
-                if (!confirm("退出示例并返回初始页面吗？示例中的操作不会保留")) return;
-                clearData();
-                setData(emptyData());
-                setTab("dashboard");
+                if (!confirm("退出示例并返回初始页面吗？示例中的操作不会保留"))
+                  return;
+                void clearData()
+                  .then(() => {
+                    setData(emptyData());
+                    setTab("dashboard");
+                  })
+                  .catch((error) =>
+                    alert(error instanceof Error ? error.message : "清除失败"),
+                  );
               }}
             >
-              <RotateCcw size={16} />退出示例
+              <RotateCcw size={16} />
+              退出示例
             </button>
           )}
-          <div className="privacy">
-            <Check size={16} />
+          <div
+            className={`privacy save-${saveState}`}
+            role="status"
+            aria-live="polite"
+          >
+            {saveState === "error" ? (
+              <AlertTriangle size={16} />
+            ) : (
+              <Check size={16} />
+            )}
             <div>
-              <b>数据仅存本地</b>
-              <span>确认数据存本地 · AI 解析会发送提取文本</span>
+              <b>
+                {saveState === "saving"
+                  ? "正在保存本地数据"
+                  : saveState === "error"
+                    ? "本地保存失败"
+                    : "数据已保存到本地"}
+              </b>
+              <span>
+                {saveState === "error"
+                  ? "请勿关闭页面 修改内容后会自动重试"
+                  : "AI 解析仅发送提取文本"}
+              </span>
             </div>
           </div>
         </div>
@@ -224,6 +363,8 @@ export default function Home() {
         <header className="topbar">
           <button
             className="icon-btn mobile-only"
+            aria-label={mobileNav ? "关闭导航菜单" : "打开导航菜单"}
+            aria-expanded={mobileNav}
             onClick={() => setMobileNav(!mobileNav)}
           >
             <Menu />
@@ -235,7 +376,9 @@ export default function Home() {
             </p>
             <h1>
               {tab === "courses"
-                ? courseView === "categories" ? "课程类别" : "课程列表"
+                ? courseView === "categories"
+                  ? "课程类别"
+                  : "课程列表"
                 : tab === "import"
                   ? "文件导入"
                   : nav.find((item) => item.id === tab)?.label}
@@ -253,7 +396,9 @@ export default function Home() {
           {tab === "dashboard" && progress && (
             <Dashboard data={data} progress={progress} go={setTab} />
           )}
-          {tab === "courses" && <Courses data={data} update={update} view={courseView} />}
+          {tab === "courses" && (
+            <Courses data={data} update={update} view={courseView} />
+          )}
           {tab === "plan" && <Planner data={data} update={update} />}
           {tab === "recommendation" && (
             <RecommendationCalculator data={data} update={update} />
@@ -264,8 +409,11 @@ export default function Home() {
               data={data}
               update={update}
               reset={() => {
-                clearData();
-                setData(emptyData());
+                void clearData()
+                  .then(() => setData(emptyData()))
+                  .catch((error) =>
+                    alert(error instanceof Error ? error.message : "清除失败"),
+                  );
               }}
             />
           )}
@@ -374,9 +522,7 @@ function Onboarding({
           <br />
           <em>走稳毕业每一步</em>
         </h1>
-        <p>
-          导入培养方案与成绩单，快速看清完成进度、课程缺口，并安排未来学期
-        </p>
+        <p>导入培养方案与成绩单，快速看清完成进度、课程缺口，并安排未来学期</p>
         <div className="choice-grid">
           <button
             className="choice primary-choice"
@@ -513,6 +659,8 @@ function Courses({
   const [filter, setFilter] = useState<CourseStatus | "all">("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [selected, setSelected] = useState<string[]>([]);
+  const [planningIds, setPlanningIds] = useState<string[] | null>(null);
+  const [planningSemester, setPlanningSemester] = useState("");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Course | null>(null);
   const orderedCategories = sortCategories(data.curriculum?.categories || []);
@@ -532,7 +680,16 @@ function Courses({
           (categoryIndexes.get(b.categoryId) ?? Number.MAX_SAFE_INTEGER) ||
         a.name.localeCompare(b.name, "zh-CN"),
     );
-  const changeStatus = (ids: string[], status: CourseStatus) =>
+  const visibleIds = new Set(courses.map((course) => course.id));
+  const visibleSelected = selected.filter((id) => visibleIds.has(id));
+  useEffect(() => {
+    setSelected([]);
+  }, [query, filter, categoryFilter, view]);
+  const changeStatus = (
+    ids: string[],
+    status: CourseStatus,
+    semesterId?: string,
+  ) =>
     update((d) => ({
       ...d,
       curriculum: d.curriculum
@@ -543,17 +700,28 @@ function Courses({
                 ? {
                     ...c,
                     status,
-                    semesterId: status === "planned" ? c.semesterId : undefined,
+                    semesterId: status === "planned" ? semesterId : undefined,
                   }
                 : c,
             ),
           }
         : null,
     }));
+  const requestStatusChange = (ids: string[], status: CourseStatus) => {
+    if (status !== "planned") {
+      changeStatus(ids, status);
+      setSelected([]);
+      return;
+    }
+    if (!data.semesters.length) {
+      alert("请先在学期规划中添加学期 再安排计划修读课程");
+      return;
+    }
+    setPlanningIds(ids);
+    setPlanningSemester(data.semesters[0]?.id || "");
+  };
   if (view === "categories")
-    return (
-      <CategoryManager data={data} update={update} />
-    );
+    return <CategoryManager data={data} update={update} />;
   return (
     <>
       <div className="toolbar">
@@ -587,16 +755,15 @@ function Courses({
           新增课程
         </button>
       </div>
-      {selected.length > 0 && (
+      {visibleSelected.length > 0 && (
         <div className="bulk">
-          <b>已选择 {selected.length} 门</b>
+          <b>已选择 {visibleSelected.length} 门</b>
           <span>批量设为</span>
           {Object.entries(statusMeta).map(([key, val]) => (
             <button
               key={key}
               onClick={() => {
-                changeStatus(selected, key as CourseStatus);
-                setSelected([]);
+                requestStatusChange(visibleSelected, key as CourseStatus);
               }}
             >
               {val.label}
@@ -607,15 +774,17 @@ function Courses({
           </button>
         </div>
       )}
-      <section className="table-card">
+      <section className="table-card course-table">
         <table>
           <thead>
             <tr>
               <th>
                 <input
                   type="checkbox"
+                  aria-label="选择当前筛选结果中的全部课程"
                   checked={
-                    courses.length > 0 && selected.length === courses.length
+                    courses.length > 0 &&
+                    visibleSelected.length === courses.length
                   }
                   onChange={(e) =>
                     setSelected(
@@ -650,9 +819,10 @@ function Courses({
           <tbody>
             {courses.map((course) => (
               <tr key={course.id}>
-                <td>
+                <td data-label="选择">
                   <input
                     type="checkbox"
+                    aria-label={`选择课程 ${course.name}`}
                     checked={selected.includes(course.id)}
                     onChange={(e) =>
                       setSelected(
@@ -663,22 +833,25 @@ function Courses({
                     }
                   />
                 </td>
-                <td>
+                <td data-label="课程">
                   <b>{course.name}</b>
                   {course.custom && <small>用户自行认定</small>}
                 </td>
-                <td>
+                <td data-label="类别">
                   {data.curriculum?.categories.find(
                     (c) => c.id === course.categoryId,
                   )?.name || "未分类"}
                 </td>
-                <td>{effectiveCredits(course)}</td>
-                <td>
+                <td data-label="学分">{effectiveCredits(course)}</td>
+                <td data-label="状态">
                   <select
                     className={`status-select ${statusMeta[course.status].cls}`}
                     value={course.status}
                     onChange={(e) =>
-                      changeStatus([course.id], e.target.value as CourseStatus)
+                      requestStatusChange(
+                        [course.id],
+                        e.target.value as CourseStatus,
+                      )
                     }
                   >
                     {Object.entries(statusMeta).map(([key, val]) => (
@@ -688,11 +861,12 @@ function Courses({
                     ))}
                   </select>
                 </td>
-                <td>
+                <td data-label="操作">
                   <div className="row-actions">
                     <button
                       className="icon-btn edit"
                       title="修改课程基本信息"
+                      aria-label={`修改课程 ${course.name}`}
                       onClick={() => setEditing(course)}
                     >
                       <Pencil size={16} />
@@ -700,6 +874,7 @@ function Courses({
                     <button
                       className="icon-btn danger"
                       title="删除课程"
+                      aria-label={`删除课程 ${course.name}`}
                       onClick={() =>
                         update((d) => ({
                           ...d,
@@ -724,6 +899,19 @@ function Courses({
         </table>
         {!courses.length && <Empty text="没有符合条件的课程" />}
       </section>
+      {planningIds && (
+        <PlanSemesterModal
+          semesters={data.semesters}
+          value={planningSemester}
+          onChange={setPlanningSemester}
+          close={() => setPlanningIds(null)}
+          confirm={() => {
+            changeStatus(planningIds, "planned", planningSemester);
+            setSelected([]);
+            setPlanningIds(null);
+          }}
+        />
+      )}
       {adding && (
         <CourseModal
           data={data}
@@ -764,6 +952,64 @@ function Courses({
         />
       )}
     </>
+  );
+}
+
+function PlanSemesterModal({
+  semesters,
+  value,
+  onChange,
+  close,
+  confirm,
+}: {
+  semesters: AppData["semesters"];
+  value: string;
+  onChange: (value: string) => void;
+  close: () => void;
+  confirm: () => void;
+}) {
+  const dialogRef = useDialogA11y<HTMLElement>(close);
+  return (
+    <div className="modal-backdrop" onMouseDown={close}>
+      <section
+        ref={dialogRef}
+        className="modal compact-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="plan-semester-title"
+        tabIndex={-1}
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <button
+          className="modal-close"
+          aria-label="关闭指定学期对话框"
+          onClick={close}
+        >
+          <X />
+        </button>
+        <h2 id="plan-semester-title">指定计划修读学期</h2>
+        <p>计划修读课程必须归入一个学期</p>
+        <label>
+          学期
+          <select
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+          >
+            {semesters.map((semester) => (
+              <option key={semester.id} value={semester.id}>
+                {semester.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="modal-actions">
+          <button onClick={close}>取消</button>
+          <button className="primary" disabled={!value} onClick={confirm}>
+            确认安排
+          </button>
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -980,15 +1226,24 @@ function CategoryModal({
 }) {
   const [name, setName] = useState(initial?.name || "");
   const [credits, setCredits] = useState(initial?.requiredCredits || 0);
+  const dialogRef = useDialogA11y<HTMLDivElement>(close);
   return (
-    <div className="modal-bg">
-      <div className="modal category-modal">
+    <div className="modal-bg" onMouseDown={close}>
+      <div
+        ref={dialogRef}
+        className="modal category-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={initial ? "修改课程类别" : "新增课程类别"}
+        tabIndex={-1}
+        onMouseDown={(event) => event.stopPropagation()}
+      >
         <div className="modal-head">
           <div>
             <span className="eyebrow">培养方案模块</span>
             <h3>{initial ? "修改课程类别" : "新增课程类别"}</h3>
           </div>
-          <button className="icon-btn" onClick={close}>
+          <button className="icon-btn" aria-label="关闭" onClick={close}>
             <X />
           </button>
         </div>
@@ -1047,9 +1302,18 @@ function CourseModal({
     credits: initial ? effectiveCredits(initial) : 0,
     categoryId: initial?.categoryId || cats[0]?.id || "",
   });
+  const dialogRef = useDialogA11y<HTMLDivElement>(close);
   return (
-    <div className="modal-bg">
-      <div className="modal">
+    <div className="modal-bg" onMouseDown={close}>
+      <div
+        ref={dialogRef}
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={initial ? "修改课程" : "新增课程"}
+        tabIndex={-1}
+        onMouseDown={(event) => event.stopPropagation()}
+      >
         <div className="modal-head">
           <div>
             <span className="eyebrow">
@@ -1057,7 +1321,7 @@ function CourseModal({
             </span>
             <h3>{initial ? "修改课程" : "新增课程"}</h3>
           </div>
-          <button className="icon-btn" onClick={close}>
+          <button className="icon-btn" aria-label="关闭" onClick={close}>
             <X />
           </button>
         </div>
@@ -1191,7 +1455,12 @@ function Planner({
             min="12"
             max="40"
             value={data.overloadThreshold}
-            onChange={(e) => update((d) => ({ ...d, overloadThreshold: Number(e.target.value) }))}
+            onChange={(e) =>
+              update((d) => ({
+                ...d,
+                overloadThreshold: Number(e.target.value),
+              }))
+            }
           />
           <b>{data.overloadThreshold} 学分</b>
         </div>
@@ -1445,9 +1714,7 @@ function Importer({
               onChange={(event) => setTargetMajor(event.target.value)}
               placeholder="请输入完整专业名称，如：哲学专业"
             />
-            <small>
-              整本培养方案包含多个专业时，系统将先定位此专业再解析
-            </small>
+            <small>整本培养方案包含多个专业时，系统将先定位此专业再解析</small>
           </label>
         )}
         <input

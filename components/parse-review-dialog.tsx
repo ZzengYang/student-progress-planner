@@ -12,6 +12,7 @@ import {
 import { normalizeCourseName } from "@/lib/calculations";
 import type { AppData, Course, Curriculum } from "@/lib/types";
 import { sortCategories } from "@/lib/category-order";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 
 export type TranscriptRecord = {
   name: string;
@@ -101,6 +102,7 @@ function CurriculumReview({
   onCancel: () => void;
   onConfirm: (curriculum: Curriculum) => void;
 }) {
+  const dialogRef = useDialogA11y(onCancel);
   const [draft, setDraft] = useState<Curriculum>({
     ...review.curriculum,
     categories: sortCategories(review.curriculum.categories),
@@ -141,8 +143,16 @@ function CurriculumReview({
       ),
     }));
   return (
-    <div className="review-backdrop">
-      <section className="review-dialog curriculum-review">
+    <div className="review-backdrop" onMouseDown={onCancel}>
+      <section
+        ref={dialogRef}
+        className="review-dialog curriculum-review"
+        role="dialog"
+        aria-modal="true"
+        aria-label="确认培养方案解析结果"
+        tabIndex={-1}
+        onMouseDown={(event) => event.stopPropagation()}
+      >
         <ReviewHeader
           title="确认培养方案解析结果"
           subtitle={`识别 ${draft.categories.length} 个类别、${draft.courses.length} 门课程`}
@@ -279,7 +289,7 @@ function CurriculumReview({
             <tbody>
               {draft.courses.map((course) => (
                 <tr key={course.id}>
-                  <td>
+                  <td data-label="课程名称">
                     <input
                       value={course.name}
                       onChange={(e) =>
@@ -287,7 +297,7 @@ function CurriculumReview({
                       }
                     />
                   </td>
-                  <td>
+                  <td data-label="代码">
                     <input
                       value={course.code || ""}
                       onChange={(e) =>
@@ -295,7 +305,7 @@ function CurriculumReview({
                       }
                     />
                   </td>
-                  <td>
+                  <td data-label="类别">
                     <select
                       value={course.categoryId}
                       onChange={(e) =>
@@ -309,7 +319,7 @@ function CurriculumReview({
                       ))}
                     </select>
                   </td>
-                  <td>
+                  <td data-label="性质">
                     <select
                       value={course.nature}
                       onChange={(e) =>
@@ -322,19 +332,15 @@ function CurriculumReview({
                       <option value="elective">选修</option>
                     </select>
                   </td>
-                  <td>
+                  <td data-label="学分">
                     <input
                       type="number"
                       className={
-                        !Number.isFinite(course.credits)
-                          ? "invalid-number"
-                          : ""
+                        !Number.isFinite(course.credits) ? "invalid-number" : ""
                       }
                       aria-invalid={!Number.isFinite(course.credits)}
                       value={
-                        Number.isFinite(course.credits)
-                          ? course.credits
-                          : ""
+                        Number.isFinite(course.credits) ? course.credits : ""
                       }
                       onChange={(e) =>
                         updateCourse(course.id, {
@@ -346,7 +352,7 @@ function CurriculumReview({
                       }
                     />
                   </td>
-                  <td>
+                  <td data-label="操作">
                     <button
                       className="icon-btn danger"
                       onClick={() =>
@@ -376,8 +382,8 @@ function CurriculumReview({
               : invalidCourses.length > 0
                 ? `请填写所有课程名称和学分（尚有 ${invalidCourses.length} 门）`
                 : draft.courses.length === 0
-                ? "未识别到任何具体课程，不能确认；请返回修改或重新解析"
-                : undefined
+                  ? "未识别到任何具体课程，不能确认；请返回修改或重新解析"
+                  : undefined
           }
           cancelLabel={step === "categories" ? "取消导入" : "返回修改类别"}
           confirmLabel={
@@ -416,6 +422,7 @@ function TranscriptReview({
   onCancel: () => void;
   onConfirm: (curriculum: Curriculum) => void;
 }) {
+  const dialogRef = useDialogA11y(onCancel);
   const [records, setRecords] = useState<TranscriptRecord[]>(review.records);
   const initial = useMemo(
     () =>
@@ -526,8 +533,16 @@ function TranscriptReview({
   }
 
   return (
-    <div className="review-backdrop">
-      <section className="review-dialog transcript-review">
+    <div className="review-backdrop" onMouseDown={onCancel}>
+      <section
+        ref={dialogRef}
+        className="review-dialog transcript-review"
+        role="dialog"
+        aria-modal="true"
+        aria-label="确认成绩单匹配结果"
+        tabIndex={-1}
+        onMouseDown={(event) => event.stopPropagation()}
+      >
         <ReviewHeader
           title="确认成绩单匹配结果"
           subtitle={`识别 ${records.length} 条记录，严格匹配 ${exactCount} 门`}
@@ -571,7 +586,7 @@ function TranscriptReview({
                       exact ? "exact-row" : !choices[index] ? "pending-row" : ""
                     }
                   >
-                    <td>
+                    <td data-label="成绩单课程">
                       <input
                         className="record-input course-name-input"
                         value={record.name}
@@ -584,7 +599,7 @@ function TranscriptReview({
                           <small>{record.code}</small>
                         )}
                     </td>
-                    <td>
+                    <td data-label="识别类别">
                       {record.categoryId ? (
                         <div className="recognized-category">
                           <b>
@@ -604,7 +619,7 @@ function TranscriptReview({
                         <span className="unrecognized-category">未识别</span>
                       )}
                     </td>
-                    <td>
+                    <td data-label="学分">
                       <input
                         className={`record-input credit-input ${!Number.isFinite(record.credits) ? "invalid-number" : ""}`}
                         aria-invalid={!Number.isFinite(record.credits)}
@@ -612,9 +627,7 @@ function TranscriptReview({
                         min="0"
                         step="0.5"
                         value={
-                          Number.isFinite(record.credits)
-                            ? record.credits
-                            : ""
+                          Number.isFinite(record.credits) ? record.credits : ""
                         }
                         onChange={(event) =>
                           updateRecord(index, {
@@ -626,7 +639,7 @@ function TranscriptReview({
                         }
                       />
                     </td>
-                    <td>
+                    <td data-label="结果">
                       <select
                         className={`record-input result-input ${record.status}`}
                         value={record.status}
@@ -640,7 +653,7 @@ function TranscriptReview({
                         <option value="failed">未通过</option>
                       </select>
                     </td>
-                    <td>
+                    <td data-label="匹配到培养方案">
                       <button
                         type="button"
                         className={`match-choice-trigger ${choices[index] ? "selected" : ""}`}

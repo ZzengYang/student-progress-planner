@@ -3,10 +3,15 @@ import mammoth from "mammoth";
 import { DOMMatrix, ImageData, Path2D } from "@napi-rs/canvas";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
 import { getProvider } from "@/lib/ai-providers";
 import { selectCurriculumEvidence } from "@/lib/major-section";
 import { cleanCurriculum } from "@/lib/curriculum-cleanup";
 import { checkRateLimit, clientAddress } from "@/lib/rate-limit";
+import {
+  AIResultValidationError,
+  validateAIParseResult,
+} from "@/lib/parse-validation";
 
 export const runtime = "nodejs";
 
@@ -15,8 +20,32 @@ export const runtime = "nodejs";
 // dynamically importing pdf-parse (required by Vercel's server runtime).
 Object.assign(globalThis, { DOMMatrix, ImageData, Path2D });
 
-async function extractText(file: File) {
-  const buffer = Buffer.from(await file.arrayBuffer());
+const ALLOWED_TYPES = new Set([
+  "curriculum",
+  "transcript",
+  "recommendation-transcript",
+]);
+const MAX_FILE_SIZE = 12 * 1024 * 1024;
+const MAX_EXTRACTED_CHARACTERS = 300_000;
+
+async function withTimeout<T>(promise: Promise<T>, milliseconds: number) {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((_, reject) => {
+        timeout = setTimeout(
+          () => reject(new Error("文件解析超时 请缩小文件后重试")),
+          milliseconds,
+        );
+      }),
+    ]);
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
+}
+
+async function extractText(file: File, buffer: Buffer) {
   if (file.name.toLowerCase().endsWith(".pdf")) {
     const { PDFParse } = await import("pdf-parse");
     // In serverless bundles PDF.js cannot reliably infer the worker location
@@ -189,6 +218,12 @@ function schemaFor(type: string) {
 
 export async function POST(request: Request) {
   try {
+    const declaredLength = Number(request.headers.get("content-length") || 0);
+    if (declaredLength > MAX_FILE_SIZE + 1024 * 1024)
+      return NextResponse.json(
+        { error: "上传内容不能超过 13MB" },
+        { status: 413 },
+      );
     const rate = checkRateLimit(
       `parse:${clientAddress(request)}`,
       Number(process.env.PARSE_RATE_LIMIT || 12),
@@ -202,15 +237,67 @@ export async function POST(request: Request) {
           headers: { "Retry-After": String(rate.retryAfter) },
         },
       );
+    const contentType = request.headers.get("content-type") || "";
+    if (!contentType.toLowerCase().startsWith("multipart/form-data"))
+      return NextResponse.json(
+        { error: "请求格式必须为 multipart/form-data" },
+        { status: 415 },
+      );
+    const provider = getProvider(request.headers.get("x-ai-provider"));
+    const suppliedKey = request.headers.get("x-openai-key")?.trim();
+    const key =
+      suppliedKey ||
+      (process.env.ALLOW_SERVER_AI_KEY === "true" && provider.id === "openai"
+        ? process.env.OPENAI_API_KEY
+        : undefined);
+    if (!key)
+      return NextResponse.json(
+        { error: "请先在 AI 与数据中连接模型服务" },
+        { status: 401 },
+      );
+    const keyRate = checkRateLimit(
+      `parse-key:${createHash("sha256").update(key).digest("hex")}`,
+      Number(process.env.PARSE_KEY_RATE_LIMIT || 30),
+      60 * 60 * 1000,
+    );
+    if (!keyRate.allowed)
+      return NextResponse.json(
+        { error: "该模型凭证的解析请求过于频繁 请稍后再试" },
+        {
+          status: 429,
+          headers: { "Retry-After": String(keyRate.retryAfter) },
+        },
+      );
     const form = await request.formData();
     const file = form.get("file");
     const type = String(form.get("type") || "curriculum");
     const targetMajor = String(form.get("targetMajor") || "").trim();
+    if (!ALLOWED_TYPES.has(type))
+      return NextResponse.json({ error: "不支持的解析类型" }, { status: 400 });
     if (!(file instanceof File))
       return NextResponse.json({ error: "请选择文件" }, { status: 400 });
-    if (file.size > 12 * 1024 * 1024)
+    if (file.size <= 0 || file.size > MAX_FILE_SIZE)
       return NextResponse.json({ error: "文件不能超过 12MB" }, { status: 400 });
-    const text = (await extractText(file)).trim();
+    const extension = file.name.toLowerCase().split(".").pop();
+    if (extension !== "pdf" && extension !== "docx")
+      return NextResponse.json(
+        { error: "仅支持 PDF 和 DOCX 文件" },
+        { status: 415 },
+      );
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const isPdf = buffer.subarray(0, 5).toString("ascii") === "%PDF-";
+    const isDocx = buffer[0] === 0x50 && buffer[1] === 0x4b;
+    if ((extension === "pdf" && !isPdf) || (extension === "docx" && !isDocx))
+      return NextResponse.json(
+        { error: "文件内容与扩展名不一致" },
+        { status: 415 },
+      );
+    const text = (await withTimeout(extractText(file, buffer), 30_000)).trim();
+    if (text.length > MAX_EXTRACTED_CHARACTERS)
+      return NextResponse.json(
+        { error: "文件文字过多 请拆分文件后重试" },
+        { status: 413 },
+      );
     if (!text)
       return NextResponse.json(
         { error: "未能从文件中提取文字；扫描型 PDF 请先进行 OCR" },
@@ -224,6 +311,8 @@ export async function POST(request: Request) {
             found: true,
             occurrences: 0,
             outlineText: "",
+            disciplineName: undefined,
+            disciplineText: undefined,
           };
     if (type === "curriculum" && targetMajor && !selected.found)
       return NextResponse.json(
@@ -232,15 +321,6 @@ export async function POST(request: Request) {
         },
         { status: 422 },
       );
-    const provider = getProvider(request.headers.get("x-ai-provider"));
-    const key =
-      request.headers.get("x-openai-key") ||
-      (provider.id === "openai" ? process.env.OPENAI_API_KEY : undefined);
-    if (!key)
-      return NextResponse.json({
-        message: "文件文字提取成功请在“AI 与数据”中连接 AI 服务后重新解析",
-        extractedCharacters: text.length,
-      });
     const outputSchema = schemaFor(type);
     const baseSystemPrompt =
       type === "recommendation-transcript"
@@ -306,7 +386,7 @@ ${selected.text.slice(0, 48_000)}`
     const result = await response.json();
     const content = result.choices?.[0]?.message?.content;
     if (!content) throw new Error("AI 未返回可用结果");
-    const parsed = JSON.parse(content);
+    let parsed = validateAIParseResult(type, JSON.parse(content));
     if (type === "curriculum" && targetMajor) {
       parsed.curriculum = cleanCurriculum(parsed.curriculum);
       parsed.warnings = [
@@ -335,9 +415,12 @@ ${selected.text.slice(0, 48_000)}`
           },
           { status: 422 },
         );
+      parsed = validateAIParseResult(type, parsed);
     }
     return NextResponse.json(parsed);
   } catch (error) {
+    if (error instanceof AIResultValidationError)
+      return NextResponse.json({ error: error.message }, { status: 422 });
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "解析失败" },
       { status: 500 },

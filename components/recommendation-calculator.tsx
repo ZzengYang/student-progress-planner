@@ -228,8 +228,7 @@ function CoreScorePanel({
       .every((course) => courseHasRequiredData(course, method));
   const invalidSelected = courses.filter(
     (course) =>
-      course.included &&
-      (!method || !courseHasRequiredData(course, method)),
+      course.included && (!method || !courseHasRequiredData(course, method)),
   );
   const displayedCourses = generated
     ? [
@@ -409,11 +408,13 @@ function CoreScorePanel({
                 <Fragment key={course.id}>
                   {generated && group !== previousGroup && (
                     <tr className={`recommendation-group group-${group}`}>
-                      <td colSpan={7}>{groupLabels[group]}</td>
+                      <td className="mobile-card-group" colSpan={7}>
+                        {groupLabels[group]}
+                      </td>
                     </tr>
                   )}
                   <tr>
-                    <td>
+                    <td data-label="计入">
                       <input
                         type="checkbox"
                         checked={course.included}
@@ -423,9 +424,9 @@ function CoreScorePanel({
                             ? "等级制或合格制课程需二次确认并人工换算后才能计算"
                             : !hasRequiredData
                               ? "请先补全当前计算方式需要的数据"
-                            : !course.confirmed
-                              ? "已选择；确认无误后才会进入计算"
-                              : ""
+                              : !course.confirmed
+                                ? "已选择；确认无误后才会进入计算"
+                                : ""
                         }
                         onChange={(event) => {
                           const included = event.target.checked;
@@ -447,7 +448,7 @@ function CoreScorePanel({
                         }}
                       />
                     </td>
-                    <td>
+                    <td data-label="课程名称">
                       <input
                         disabled={!editing}
                         value={course.name}
@@ -459,7 +460,7 @@ function CoreScorePanel({
                         }
                       />
                     </td>
-                    <td>
+                    <td data-label="课程类别">
                       <input
                         disabled={!editing}
                         value={course.category}
@@ -471,7 +472,7 @@ function CoreScorePanel({
                         }
                       />
                     </td>
-                    <td>
+                    <td data-label="学分">
                       <input
                         type="number"
                         className={
@@ -484,9 +485,7 @@ function CoreScorePanel({
                         min="0"
                         step="0.5"
                         value={
-                          Number.isFinite(course.credits)
-                            ? course.credits
-                            : ""
+                          Number.isFinite(course.credits) ? course.credits : ""
                         }
                         onChange={(event) =>
                           patchCourse(course.id, {
@@ -499,7 +498,7 @@ function CoreScorePanel({
                         }
                       />
                     </td>
-                    <td>
+                    <td data-label="最终成绩">
                       <input
                         disabled={!editing}
                         value={course.finalGrade}
@@ -514,7 +513,7 @@ function CoreScorePanel({
                         <small>等级/合格制需人工换算；未换算不参与计算</small>
                       )}
                     </td>
-                    <td>
+                    <td data-label="学分绩点">
                       <input
                         type="number"
                         disabled={!editing}
@@ -541,7 +540,7 @@ function CoreScorePanel({
                           </small>
                         )}
                     </td>
-                    <td>
+                    <td data-label="操作">
                       <button
                         className="icon-btn danger"
                         disabled={!editing}
@@ -587,9 +586,7 @@ function CoreScorePanel({
           </div>
           <button
             className="primary"
-            disabled={
-              !method || selectedCount === 0 || !hasChanges || !editing
-            }
+            disabled={!method || selectedCount === 0 || !hasChanges || !editing}
             onClick={() => {
               if (!method) {
                 setMessage("请先选择成绩计算方式，再开始计算");
@@ -643,8 +640,8 @@ function CoreScorePanel({
           {!method
             ? "请选择成绩计算方式后查看对应公式"
             : method === "gpa"
-            ? "平均 GPA = 学分绩点之和 ÷ 所选课程学分之和"
-            : "平均成绩 = Σ（课程学分 × 最终成绩）÷ 所选课程学分之和"}
+              ? "平均 GPA = 学分绩点之和 ÷ 所选课程学分之和"
+              : "平均成绩 = Σ（课程学分 × 最终成绩）÷ 所选课程学分之和"}
         </span>
         <em>
           {generated
@@ -716,7 +713,7 @@ function CompositePanel({
           <tbody>
             {metrics.map((metric) => (
               <tr key={metric.id}>
-                <td>
+                <td data-label="指标名称">
                   <input
                     value={metric.name}
                     onChange={(event) =>
@@ -724,7 +721,7 @@ function CompositePanel({
                     }
                   />
                 </td>
-                <td>
+                <td data-label="指标分数">
                   <input
                     type="number"
                     step="0.01"
@@ -739,7 +736,7 @@ function CompositePanel({
                     }
                   />
                 </td>
-                <td>
+                <td data-label="权重">
                   <input
                     type="number"
                     step="0.01"
@@ -749,10 +746,10 @@ function CompositePanel({
                     }
                   />
                 </td>
-                <td>
+                <td data-label="加权得分">
                   <b>{((metric.score * metric.weight) / 100).toFixed(4)}</b>
                 </td>
-                <td>
+                <td data-label="数据来源">
                   {metric.coreSource ? (
                     <div className="metric-source">
                       <span>
@@ -777,7 +774,7 @@ function CompositePanel({
                     "人工填写"
                   )}
                 </td>
-                <td>
+                <td data-label="操作">
                   <button
                     className="icon-btn danger"
                     disabled={metric.coreSource}
