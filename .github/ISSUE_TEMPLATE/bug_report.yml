@@ -1,0 +1,47 @@
+name: Bug 报告
+description: 报告可复现的功能或界面问题
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: 请勿上传真实成绩单、API Key、个人信息或未公开漏洞细节
+  - type: textarea
+    id: problem
+    attributes:
+      label: 问题描述
+      description: 实际发生了什么，预期结果是什么
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开……
+        2. 点击……
+        3. 看到……
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本或提交
+      description: 线上地址、部署时间或 commit hash
+  - type: input
+    id: environment
+    attributes:
+      label: 浏览器与设备
+      placeholder: Windows 11 / Edge 版本号
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 脱敏截图或日志
+      description: 请删除姓名、学号、课程成绩、密钥和完整文件内容
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 隐私确认
+      options:
+        - label: 我已确认内容不包含 API Key 或可识别个人身份的数据
+          required: true

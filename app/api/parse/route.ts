@@ -12,6 +12,10 @@ import {
   AIResultValidationError,
   validateAIParseResult,
 } from "@/lib/parse-validation";
+import {
+  isReasonableHeader,
+  rejectDisallowedOrigin,
+} from "@/lib/request-security";
 
 export const runtime = "nodejs";
 
@@ -218,13 +222,19 @@ function schemaFor(type: string) {
 
 export async function POST(request: Request) {
   try {
+    const originError = rejectDisallowedOrigin(request);
+    if (originError) return originError;
+    if (!isReasonableHeader(request.headers.get("x-openai-key"), 512))
+      return NextResponse.json({ error: "API Key 格式无效" }, { status: 400 });
+    if (!isReasonableHeader(request.headers.get("x-openai-model"), 200))
+      return NextResponse.json({ error: "模型名称格式无效" }, { status: 400 });
     const declaredLength = Number(request.headers.get("content-length") || 0);
     if (declaredLength > MAX_FILE_SIZE + 1024 * 1024)
       return NextResponse.json(
         { error: "上传内容不能超过 13MB" },
         { status: 413 },
       );
-    const rate = checkRateLimit(
+    const rate = await checkRateLimit(
       `parse:${clientAddress(request)}`,
       Number(process.env.PARSE_RATE_LIMIT || 12),
       60 * 60 * 1000,
@@ -255,7 +265,7 @@ export async function POST(request: Request) {
         { error: "请先在 AI 与数据中连接模型服务" },
         { status: 401 },
       );
-    const keyRate = checkRateLimit(
+    const keyRate = await checkRateLimit(
       `parse-key:${createHash("sha256").update(key).digest("hex")}`,
       Number(process.env.PARSE_KEY_RATE_LIMIT || 30),
       60 * 60 * 1000,
@@ -421,8 +431,12 @@ ${selected.text.slice(0, 48_000)}`
   } catch (error) {
     if (error instanceof AIResultValidationError)
       return NextResponse.json({ error: error.message }, { status: 422 });
+    console.error(
+      "Parse request failed",
+      error instanceof Error ? error.message : error,
+    );
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "解析失败" },
+      { error: "服务器解析失败 请稍后重试或查看部署日志" },
       { status: 500 },
     );
   }

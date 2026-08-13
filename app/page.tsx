@@ -48,6 +48,7 @@ import {
   emptyData,
 } from "@/lib/types";
 import { clearData, loadData, saveData } from "@/lib/storage";
+import { parseAppData } from "@/lib/app-data";
 import { sortCategories } from "@/lib/category-order";
 import {
   ParseReviewDialog,
@@ -1954,13 +1955,7 @@ function DataSettings({
     const f = e.target.files?.[0];
     if (!f) return;
     try {
-      const parsed = JSON.parse(await f.text()) as AppData;
-      if (
-        parsed.version !== 1 ||
-        !parsed.curriculum ||
-        !Array.isArray(parsed.semesters)
-      )
-        throw new Error();
+      const parsed = parseAppData(JSON.parse(await f.text()));
       if (confirm("导入将覆盖当前数据，是否继续？")) update(() => parsed);
     } catch {
       alert("备份文件格式无效");

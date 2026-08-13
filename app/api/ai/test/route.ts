@@ -1,10 +1,21 @@
 import { NextResponse } from "next/server";
 import { getProvider } from "@/lib/ai-providers";
 import { checkRateLimit, clientAddress } from "@/lib/rate-limit";
+import {
+  isReasonableHeader,
+  rejectDisallowedOrigin,
+} from "@/lib/request-security";
 
 export async function POST(request: Request) {
   try {
-    const rate = checkRateLimit(
+    const originError = rejectDisallowedOrigin(request);
+    if (originError) return originError;
+    if (!isReasonableHeader(request.headers.get("x-openai-key"), 512))
+      return NextResponse.json({ error: "API Key 格式无效" }, { status: 400 });
+    const declaredLength = Number(request.headers.get("content-length") || 0);
+    if (declaredLength > 8_192)
+      return NextResponse.json({ error: "请求内容过大" }, { status: 413 });
+    const rate = await checkRateLimit(
       `ai-test:${clientAddress(request)}`,
       Number(process.env.AI_TEST_RATE_LIMIT || 20),
       60 * 60 * 1000,
@@ -18,8 +29,14 @@ export async function POST(request: Request) {
     if (!key)
       return NextResponse.json({ error: "请输入 API Key" }, { status: 400 });
     const provider = getProvider(request.headers.get("x-ai-provider"));
-    const body = await request.json();
-    const model = body.model || provider.defaultModel;
+    const body = (await request.json()) as unknown;
+    if (!body || typeof body !== "object" || Array.isArray(body))
+      return NextResponse.json({ error: "请求内容格式无效" }, { status: 400 });
+    const model = String(
+      (body as Record<string, unknown>).model || provider.defaultModel,
+    ).trim();
+    if (!model || model.length > 200)
+      return NextResponse.json({ error: "模型名称格式无效" }, { status: 400 });
     const response = await fetch(provider.url, {
       method: "POST",
       signal: AbortSignal.timeout(30000),
@@ -40,8 +57,12 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ ok: true, model, provider: provider.id });
   } catch (error) {
+    console.error(
+      "AI connection test failed",
+      error instanceof Error ? error.message : error,
+    );
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "无法连接 AI 服务" },
+      { error: "无法连接 AI 服务 请稍后重试" },
       { status: 500 },
     );
   }

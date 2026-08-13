@@ -1,4 +1,5 @@
 import { AppData, emptyData } from "./types";
+import { parseAppData } from "./app-data";
 
 const DB_NAME = "student-progress-planner";
 const STORE = "app-data";
@@ -55,29 +56,19 @@ export async function loadData(): Promise<AppData> {
     const transaction = database.transaction(STORE, "readonly");
     const request = transaction.objectStore(STORE).get(KEY);
     request.onsuccess = () => {
-      const fallback = emptyData();
-      const stored = request.result as AppData | undefined;
-      lastKnownUpdatedAt = stored?.updatedAt || null;
-      const storedRecommendation = stored?.recommendation;
-      const recommendation = storedRecommendation
-        ? {
-            ...fallback.recommendation,
-            ...storedRecommendation,
-            method: storedRecommendation.generatedCore
-              ? (storedRecommendation.method ??
-                storedRecommendation.generatedCore.method)
-              : null,
-          }
-        : fallback.recommendation;
-      resolve(
-        stored
-          ? {
-              ...fallback,
-              ...stored,
-              recommendation,
-            }
-          : fallback,
-      );
+      const stored = request.result as unknown;
+      if (!stored) {
+        lastKnownUpdatedAt = null;
+        resolve(emptyData());
+        return;
+      }
+      try {
+        const parsed = parseAppData(stored);
+        lastKnownUpdatedAt = parsed.updatedAt;
+        resolve(parsed);
+      } catch (error) {
+        reject(error);
+      }
     };
     request.onerror = () =>
       reject(request.error ?? new Error("读取本地数据失败"));
