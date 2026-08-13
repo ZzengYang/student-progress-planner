@@ -13,7 +13,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6?logo=typescript)](https://www.typescriptlang.org/)
 [![CI](https://github.com/ZzengYang/student-progress-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/ZzengYang/student-progress-planner/actions/workflows/ci.yml)
 
-[核心功能](#核心功能) · [快速开始](#快速开始) · [数据与隐私](#数据与隐私) · [参与贡献](#参与贡献)
+[产品预览](#产品预览) · [核心功能](#核心功能) · [接入-ai](#接入-ai) · [快速开始](#快速开始) · [数据与隐私](#数据与隐私)
 
 </div>
 
@@ -26,16 +26,27 @@
 
 学业航线把这些信息放进同一个由学生自己维护的工作区：AI 可以协助提取文件内容，但不会替用户作出最终判断；确认后的数据保存在当前浏览器中，并可随时导出备份。
 
-## 使用方式
+## 产品预览
 
-```mermaid
-flowchart LR
-    A["上传培养方案或成绩单"] --> B["提取文件文字"]
-    B --> C["AI 生成结构化建议"]
-    C --> D["用户核对与修正"]
-    D --> E["写入本地学业数据"]
-    E --> F["查看进度与规划学期"]
-```
+### 进度看板
+
+集中展示总学分、课程状态与各课程类别完成情况，帮助学生快速了解当前进度和剩余学分。
+
+![学业航线进度看板](./docs/screenshots/dashboard.png)
+
+### 课程管理
+
+课程列表与课程类别保持同步，支持搜索、筛选、修改课程状态，以及维护学分和所属类别。
+
+![学业航线课程列表](./docs/screenshots/course-list.png)
+
+### 推免综测
+
+从成绩单中选择核心课程，按 GPA 或百分制口径计算核心课成绩，并继续维护综测指标与权重。
+
+![学业航线推免综测](./docs/screenshots/recommendation.png)
+
+## 使用方式
 
 1. 填写学校、年级和修读专业等基本信息
 2. 连接 OpenAI、DeepSeek 或 Kimi，使用自己的 API Key
@@ -80,6 +91,56 @@ flowchart LR
 - 综测指标名称、分数、权重和数量均可维护，权重合计必须为 100%
 
 > 推免规则因学校、学院、专业和年份而异。本功能只提供计算与记录能力，不判断用户是否具备推免资格。
+
+## 接入 AI
+
+学业航线通过用户自己的模型 API Key 解析培养方案和成绩单。项目不会赠送模型额度，也不会要求把 API Key 写入代码或环境变量。
+
+### 支持的模型供应商
+
+| 供应商 | 默认模型 | API Key 来源 |
+| --- | --- | --- |
+| OpenAI | `gpt-4.1-mini` | [OpenAI Platform](https://platform.openai.com/api-keys) |
+| DeepSeek | `deepseek-chat` | [DeepSeek 开放平台](https://platform.deepseek.com/api_keys) |
+| Kimi | `kimi-k3` | [Kimi API 开放平台](https://platform.kimi.com/console/api-keys) |
+
+默认模型会在切换供应商时自动填写；如果供应商调整了模型名称，也可以在页面中手动修改。API 服务通常需要单独开通或充值，网页端会员不一定包含 API 调用额度，具体规则以各供应商平台为准。
+
+### 连接步骤
+
+1. 在所选模型供应商的开放平台创建 API Key
+2. 本地启动学业航线，进入左侧的「AI 与数据」页面
+3. 选择模型供应商
+4. 粘贴 API Key，并确认模型名称
+5. 点击「测试并连接」
+6. 显示连接成功后，进入「课程管理 → 文件导入」上传培养方案或成绩单
+7. 在解析结果对话框中逐项核对，确认后再写入本地数据
+
+### 密钥与数据如何处理
+
+- API Key 只保存在当前浏览器标签页对应的会话存储中
+- 关闭浏览器会话后通常需要重新连接
+- API Key 不会写入 IndexedDB、JSON 备份或应用日志
+- 上传文件会先在本地部署的 Next.js 服务端提取文字
+- 只有解析所需的文本、模型设置和 API Key 会发送给所选供应商
+- 原始文件不会保存到学业航线的本地数据库
+
+### 常见问题
+
+**连接测试失败**
+
+检查 API Key 是否有效、账户是否有可用额度、模型名称是否存在，以及当前网络能否访问供应商的 API 地址。
+
+**连接成功但文件解析失败**
+
+确认文件是受支持的 PDF 或 DOCX，并优先使用包含可选中文字的文件。扫描型 PDF 可能无法提取完整内容。
+
+**为什么每次重新打开都要填写 API Key**
+
+这是有意的隐私设计。密钥仅保存在当前浏览器会话，不随学业数据长期保存，也不会进入备份文件。
+
+> [!WARNING]
+> 不要把 API Key 提交到 Git、截图、Issue 或 Pull Request。若密钥意外泄露，请立即前往对应供应商平台撤销并重新创建。
 
 ## 设计原则
 
