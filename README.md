@@ -83,30 +83,135 @@
 
 ## 快速开始
 
-需要 Node.js 20.9 或更高版本，以及 pnpm 10.28。
+下面的步骤会在你的电脑上运行学业航线。所有学业数据默认保存在当前浏览器中，不需要注册账号，也不需要部署服务器。
+
+### 1. 准备运行环境
+
+请先安装：
+
+- [Node.js](https://nodejs.org/) 20.9 或更高版本，建议使用当前长期支持版
+- [Git](https://git-scm.com/downloads)，用于下载和更新项目
+- pnpm 10.28.0，项目使用的包管理器
+
+安装 Node.js 和 Git 后，重新打开终端并检查版本：
+
+```bash
+node --version
+git --version
+```
+
+启用 pnpm：
+
+```bash
+corepack enable
+corepack prepare pnpm@10.28.0 --activate
+pnpm --version
+```
+
+如果系统提示无法识别 `corepack`，可以改用：
+
+```bash
+npm install --global pnpm@10.28.0
+pnpm --version
+```
+
+> Windows 安装完成后若仍提示“无法将 pnpm 识别为命令”，请关闭当前 PowerShell 窗口，重新打开后再试。
+
+### 2. 下载项目
+
+推荐使用 Git：
 
 ```bash
 git clone https://github.com/ZzengYang/student-progress-planner.git
 cd student-progress-planner
-corepack enable
+```
+
+如果不想使用 Git，也可以在 GitHub 项目页点击 **Code → Download ZIP**，解压文件后，在终端中进入解压得到的 `student-progress-planner` 文件夹。
+
+Windows PowerShell 示例：
+
+```powershell
+cd "C:\你的文件夹\student-progress-planner"
+```
+
+macOS / Linux 示例：
+
+```bash
+cd "/你的文件夹/student-progress-planner"
+```
+
+### 3. 安装项目依赖
+
+确认终端当前位于项目根目录，其中应当能看到 `package.json` 和 `pnpm-lock.yaml`，然后运行：
+
+```bash
 pnpm install --frozen-lockfile
 ```
+
+首次安装需要下载依赖，耗时取决于网络状况。命令正常结束且没有红色错误信息，即表示安装完成。
+
+### 4. 创建本地配置
 
 Windows PowerShell：
 
 ```powershell
 Copy-Item .env.example .env.local
-pnpm dev
 ```
 
 macOS / Linux：
 
 ```bash
 cp .env.example .env.local
+```
+
+默认配置可以直接用于本地体验，不需要把 API Key 写入 `.env.local`。启动应用后，可以在「AI 与数据」页面临时连接自己的模型服务。
+
+### 5. 启动应用
+
+```bash
 pnpm dev
 ```
 
-打开 <http://localhost:3000>。默认不需要服务端 API Key，用户可在应用的「AI 与数据」页面连接自己的模型服务。
+终端出现启动成功提示后，使用浏览器打开：
+
+<http://localhost:3000>
+
+如果 3000 端口已被占用，Next.js 可能会自动改用其他端口，请以终端显示的地址为准。运行期间不要关闭终端窗口。
+
+### 6. 完成首次设置
+
+首次打开应用后：
+
+1. 填写学校、年级、修读专业和培养方案总学分
+2. 如需 AI 解析文件，进入「AI 与数据」，选择供应商并填写自己的 API Key
+3. 进入「课程管理 → 文件导入」，上传培养方案并逐项确认解析结果
+4. 再上传成绩单，将已修课程匹配到培养方案
+5. 前往进度看板检查总学分与分类进度，并在课程列表中修正课程状态
+6. 根据需要使用学期规划或推免综测功能
+
+不想立刻导入自己的文件时，也可以先选择体验示例方案，熟悉界面后再退出示例。
+
+### 7. 停止和再次启动
+
+在运行应用的终端中按 `Ctrl + C` 可以停止服务。以后再次使用时，只需进入项目目录并运行：
+
+```bash
+pnpm dev
+```
+
+浏览器中的本地数据通常会继续保留，但仍建议在「AI 与数据」中定期导出 JSON 备份。清除浏览器站点数据、更换浏览器或更换访问地址可能导致原数据不可见。
+
+### 8. 更新到最新版本
+
+通过 Git 下载项目的用户，可以在项目目录运行：
+
+```bash
+git pull
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+使用 ZIP 下载的用户需要重新下载并解压最新版本。更新前建议先在应用中导出 JSON 备份。
 
 ## 使用方式
 
