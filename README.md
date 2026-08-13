@@ -91,7 +91,7 @@
 
 - [Node.js](https://nodejs.org/) 20.9 或更高版本，建议使用当前长期支持版
 - [Git](https://git-scm.com/downloads)，用于下载和更新项目
-- pnpm 10.28.0，项目使用的包管理器
+- Corepack，Node.js 自带的包管理器调度工具；它会按项目配置使用 pnpm 10.28.0
 
 安装 Node.js 和 Git 后，重新打开终端并检查版本：
 
@@ -100,22 +100,23 @@ node --version
 git --version
 ```
 
-启用 pnpm：
+检查 Corepack，并让它调用项目指定的 pnpm：
 
 ```bash
-corepack enable
-corepack prepare pnpm@10.28.0 --activate
-pnpm --version
+corepack --version
+corepack pnpm --version
 ```
 
-如果系统提示无法识别 `corepack`，可以改用：
+本教程后续统一使用 `corepack pnpm ...`。这种写法不要求把 `pnpm` 单独加入系统 PATH，在 Windows 上更不容易遇到“无法将 pnpm 识别为命令”的问题。
+
+如果系统提示无法识别 `corepack`，请确认安装的是 Node.js 20.9 或更高版本。也可以改为全局安装 pnpm：
 
 ```bash
 npm install --global pnpm@10.28.0
 pnpm --version
 ```
 
-> Windows 安装完成后若仍提示“无法将 pnpm 识别为命令”，请关闭当前 PowerShell 窗口，重新打开后再试。
+> 使用全局安装方式时，可以把后续命令中的 `corepack pnpm` 简写为 `pnpm`。安装完成后若仍无法识别命令，请关闭当前终端，重新打开后再试。
 
 ### 2. 下载项目
 
@@ -145,7 +146,7 @@ cd "/你的文件夹/student-progress-planner"
 确认终端当前位于项目根目录，其中应当能看到 `package.json` 和 `pnpm-lock.yaml`，然后运行：
 
 ```bash
-pnpm install --frozen-lockfile
+corepack pnpm install --frozen-lockfile
 ```
 
 首次安装需要下载依赖，耗时取决于网络状况。命令正常结束且没有红色错误信息，即表示安装完成。
@@ -169,7 +170,7 @@ cp .env.example .env.local
 ### 5. 启动应用
 
 ```bash
-pnpm dev
+corepack pnpm dev
 ```
 
 终端出现启动成功提示后，使用浏览器打开：
@@ -196,7 +197,7 @@ pnpm dev
 在运行应用的终端中按 `Ctrl + C` 可以停止服务。以后再次使用时，只需进入项目目录并运行：
 
 ```bash
-pnpm dev
+corepack pnpm dev
 ```
 
 浏览器中的本地数据通常会继续保留，但仍建议在「AI 与数据」中定期导出 JSON 备份。清除浏览器站点数据、更换浏览器或更换访问地址可能导致原数据不可见。
@@ -207,8 +208,8 @@ pnpm dev
 
 ```bash
 git pull
-pnpm install --frozen-lockfile
-pnpm dev
+corepack pnpm install --frozen-lockfile
+corepack pnpm dev
 ```
 
 使用 ZIP 下载的用户需要重新下载并解压最新版本。更新前建议先在应用中导出 JSON 备份。
