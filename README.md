@@ -13,7 +13,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6?logo=typescript)](https://www.typescriptlang.org/)
 [![CI](https://github.com/ZzengYang/student-progress-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/ZzengYang/student-progress-planner/actions/workflows/ci.yml)
 
-[产品预览](#产品预览) · [核心功能](#核心功能) · [接入-ai](#接入-ai) · [快速开始](#快速开始) · [数据与隐私](#数据与隐私)
+[产品速览](#产品速览) · [核心功能](#核心功能) · [快速开始](#快速开始) · [使用方式](#使用方式) · [接入 AI](#接入-ai) · [数据与隐私](#数据与隐私)
 
 </div>
 
@@ -26,7 +26,7 @@
 
 学业航线把这些信息放进同一个由学生自己维护的工作区：AI 可以协助提取文件内容，但不会替用户作出最终判断；确认后的数据保存在当前浏览器中，并可随时导出备份。
 
-## 产品预览
+## 产品速览
 
 ### 进度看板
 
@@ -45,17 +45,6 @@
 从成绩单中选择核心课程，按 GPA 或百分制口径计算核心课成绩，并继续维护综测指标与权重。
 
 ![学业航线推免综测](./docs/screenshots/recommendation.png)
-
-## 使用方式
-
-1. 填写学校、年级和修读专业等基本信息
-2. 连接 OpenAI、DeepSeek 或 Kimi，使用自己的 API Key
-3. 上传培养方案，由 AI 提取课程类别、学分要求和具体课程
-4. 在写入前逐项确认，也可以手动新增、删除或修正信息
-5. 上传成绩单，将已修课程匹配到培养方案并确认课程状态
-6. 在进度看板、课程管理和学期规划中持续维护自己的学业路径
-
-推免综测使用独立的成绩单数据，不会改动毕业进度与课程管理中的数据。
 
 ## 核心功能
 
@@ -91,6 +80,44 @@
 - 综测指标名称、分数、权重和数量均可维护，权重合计必须为 100%
 
 > 推免规则因学校、学院、专业和年份而异。本功能只提供计算与记录能力，不判断用户是否具备推免资格。
+
+## 快速开始
+
+需要 Node.js 20.9 或更高版本，以及 pnpm 10.28。
+
+```bash
+git clone https://github.com/ZzengYang/student-progress-planner.git
+cd student-progress-planner
+corepack enable
+pnpm install --frozen-lockfile
+```
+
+Windows PowerShell：
+
+```powershell
+Copy-Item .env.example .env.local
+pnpm dev
+```
+
+macOS / Linux：
+
+```bash
+cp .env.example .env.local
+pnpm dev
+```
+
+打开 <http://localhost:3000>。默认不需要服务端 API Key，用户可在应用的「AI 与数据」页面连接自己的模型服务。
+
+## 使用方式
+
+1. 填写学校、年级和修读专业等基本信息
+2. 连接 OpenAI、DeepSeek 或 Kimi，使用自己的 API Key
+3. 上传培养方案，由 AI 提取课程类别、学分要求和具体课程
+4. 在写入前逐项确认，也可以手动新增、删除或修正信息
+5. 上传成绩单，将已修课程匹配到培养方案并确认课程状态
+6. 在进度看板、课程管理和学期规划中持续维护自己的学业路径
+
+推免综测使用独立的成绩单数据，不会改动毕业进度与课程管理中的数据。
 
 ## 接入 AI
 
@@ -182,33 +209,6 @@ Next.js 服务端接口
 ```
 
 主要技术：Next.js 16、React 19、TypeScript、Zod、IndexedDB、pdf-parse、Mammoth 和 Vitest。
-
-## 快速开始
-
-需要 Node.js 20.9 或更高版本，以及 pnpm 10.28。
-
-```bash
-git clone https://github.com/ZzengYang/student-progress-planner.git
-cd student-progress-planner
-corepack enable
-pnpm install --frozen-lockfile
-```
-
-Windows PowerShell：
-
-```powershell
-Copy-Item .env.example .env.local
-pnpm dev
-```
-
-macOS / Linux：
-
-```bash
-cp .env.example .env.local
-pnpm dev
-```
-
-打开 <http://localhost:3000>。默认不需要服务端 API Key，用户可在应用的「AI 与数据」页面连接自己的模型服务。
 
 ## 开发与验证
 
