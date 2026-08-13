@@ -3,6 +3,20 @@ import { AppData, emptyData } from "./types";
 
 const finiteNumber = z.number().finite();
 const identifier = z.string().min(1).max(300);
+const optionalString = (maximum: number) =>
+  z.preprocess(
+    (value) => (value === null ? undefined : value),
+    z.string().max(maximum).optional(),
+  );
+const optionalFiniteNumber = (maximum: number) =>
+  z.preprocess(
+    (value) => (value === null ? undefined : value),
+    finiteNumber.min(0).max(maximum).optional(),
+  );
+const optionalBoolean = z.preprocess(
+  (value) => (value === null ? undefined : value),
+  z.boolean().optional(),
+);
 
 const categorySchema = z.object({
   id: identifier,
@@ -12,7 +26,7 @@ const categorySchema = z.object({
 
 const courseSchema = z.object({
   id: identifier,
-  code: z.string().max(300).optional(),
+  code: optionalString(300),
   name: z.string().max(300),
   credits: finiteNumber.min(0).max(100),
   categoryId: z.string().max(300),
@@ -20,18 +34,21 @@ const courseSchema = z.object({
   status: z
     .enum(["unstarted", "planned", "studying", "passed", "failed"])
     .default("unstarted"),
-  semesterId: z.string().max(300).optional(),
-  custom: z.boolean().optional(),
-  countTowardDegree: z.boolean().optional(),
-  transcriptCredits: finiteNumber.min(0).max(100).optional(),
-  source: z.enum(["curriculum", "transcript", "manual"]).optional(),
+  semesterId: optionalString(300),
+  custom: optionalBoolean,
+  countTowardDegree: optionalBoolean,
+  transcriptCredits: optionalFiniteNumber(100),
+  source: z.preprocess(
+    (value) => (value === null ? undefined : value),
+    z.enum(["curriculum", "transcript", "manual"]).optional(),
+  ),
 });
 
 const curriculumSchema = z.object({
   title: z.string().max(500),
-  school: z.string().max(300).optional(),
-  major: z.string().max(300).optional(),
-  cohort: z.string().max(100).optional(),
+  school: optionalString(300),
+  major: optionalString(300),
+  cohort: optionalString(100),
   requiredTotalCredits: finiteNumber.min(0).max(1000),
   categories: z.array(categorySchema).max(500),
   courses: z.array(courseSchema).max(5000),
@@ -45,7 +62,7 @@ const recommendationCourseSchema = z.object({
   category: z.string().max(300),
   credits: finiteNumber.min(0).max(100),
   finalGrade: z.string().max(100),
-  gradePointTotal: finiteNumber.min(0).max(1000).optional(),
+  gradePointTotal: optionalFiniteNumber(1000),
   included: z.boolean(),
   confirmed: z.boolean(),
 });
@@ -55,8 +72,8 @@ const metricSchema = z.object({
   name: z.string().max(300),
   score: finiteNumber.nullable(),
   weight: finiteNumber.nullable(),
-  coreSource: z.boolean().optional(),
-  manualOverride: z.boolean().optional(),
+  coreSource: optionalBoolean,
+  manualOverride: optionalBoolean,
 });
 
 const generatedCoreSchema = z.object({
@@ -80,7 +97,10 @@ const appDataSchema = z.object({
     method: z.enum(["gpa", "percentage"]).nullable(),
     courses: z.array(recommendationCourseSchema).max(5000),
     metrics: z.array(metricSchema).max(100),
-    generatedCore: generatedCoreSchema.optional(),
+    generatedCore: z.preprocess(
+      (value) => (value === null ? undefined : value),
+      generatedCoreSchema.optional(),
+    ),
   }),
   updatedAt: z.string().max(100),
 });
