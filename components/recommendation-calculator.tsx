@@ -695,7 +695,11 @@ function CompositePanel({
       {!result.valid && (
         <div className="recommendation-warning">
           <AlertTriangle size={17} />
-          <span>权重合计必须严格等于 100%，当前为 {result.totalWeight}%</span>
+          <span>
+            {!result.complete
+              ? "请填写所有指标分数和权重"
+              : `权重合计必须严格等于 100%，当前为 ${result.totalWeight}%`}
+          </span>
         </div>
       )}
       <section className="table-card metric-table">
@@ -725,10 +729,15 @@ function CompositePanel({
                   <input
                     type="number"
                     step="0.01"
-                    value={metric.score}
+                    value={metric.score ?? ""}
+                    className={metric.score === null ? "invalid-number" : ""}
+                    aria-invalid={metric.score === null}
                     onChange={(event) =>
                       patch(metric.id, {
-                        score: Number(event.target.value),
+                        score:
+                          event.target.value === ""
+                            ? null
+                            : Number(event.target.value),
                         manualOverride: metric.coreSource
                           ? true
                           : metric.manualOverride,
@@ -740,14 +749,25 @@ function CompositePanel({
                   <input
                     type="number"
                     step="0.01"
-                    value={metric.weight}
+                    value={metric.weight ?? ""}
+                    className={metric.weight === null ? "invalid-number" : ""}
+                    aria-invalid={metric.weight === null}
                     onChange={(event) =>
-                      patch(metric.id, { weight: Number(event.target.value) })
+                      patch(metric.id, {
+                        weight:
+                          event.target.value === ""
+                            ? null
+                            : Number(event.target.value),
+                      })
                     }
                   />
                 </td>
                 <td data-label="加权得分">
-                  <b>{((metric.score * metric.weight) / 100).toFixed(4)}</b>
+                  <b>
+                    {metric.score === null || metric.weight === null
+                      ? "—"
+                      : ((metric.score * metric.weight) / 100).toFixed(4)}
+                  </b>
                 </td>
                 <td data-label="数据来源">
                   {metric.coreSource ? (
@@ -812,7 +832,10 @@ function CompositePanel({
         <span>综测成绩 = Σ（指标分数 × 指标权重）</span>
         <em>
           {metrics
-            .map((metric) => `${metric.score}×${metric.weight}%`)
+            .map(
+              (metric) =>
+                `${metric.score ?? "未填写"}×${metric.weight ?? "未填写"}%`,
+            )
             .join(" + ")}{" "}
           {result.valid ? `= ${result.score.toFixed(4)}` : ""}
         </em>

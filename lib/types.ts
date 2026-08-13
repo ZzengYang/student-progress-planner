@@ -60,8 +60,8 @@ export interface RecommendationCourse {
 export interface RecommendationMetric {
   id: string;
   name: string;
-  score: number;
-  weight: number;
+  score: number | null;
+  weight: number | null;
   coreSource?: boolean;
   manualOverride?: boolean;
 }

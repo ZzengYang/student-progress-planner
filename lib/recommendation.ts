@@ -55,12 +55,28 @@ export function calculateCoreScore(
 }
 
 export function calculateComposite(metrics: RecommendationMetric[]) {
-  const totalWeight = metrics.reduce((sum, metric) => sum + metric.weight, 0);
-  const score = metrics.reduce(
-    (sum, metric) => sum + metric.score * (metric.weight / 100),
+  const complete = metrics.every(
+    (metric) =>
+      typeof metric.score === "number" &&
+      Number.isFinite(metric.score) &&
+      typeof metric.weight === "number" &&
+      Number.isFinite(metric.weight),
+  );
+  const totalWeight = metrics.reduce(
+    (sum, metric) => sum + (metric.weight ?? 0),
     0,
   );
-  return { totalWeight, score, valid: Math.abs(totalWeight - 100) < 0.000001 };
+  const score = metrics.reduce(
+    (sum, metric) =>
+      sum + (metric.score ?? 0) * ((metric.weight ?? 0) / 100),
+    0,
+  );
+  return {
+    totalWeight,
+    score,
+    complete,
+    valid: complete && Math.abs(totalWeight - 100) < 0.000001,
+  };
 }
 
 export function coreSelectionSignature(

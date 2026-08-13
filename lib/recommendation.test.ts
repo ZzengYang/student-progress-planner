@@ -66,7 +66,15 @@ describe("recommendation calculations", () => {
         { id: "a", name: "A", score: 90, weight: 80 },
         { id: "b", name: "B", score: 100, weight: 20 },
       ]),
-    ).toEqual({ totalWeight: 100, score: 92, valid: true });
+    ).toEqual({ totalWeight: 100, score: 92, complete: true, valid: true });
+  });
+
+  it("keeps blank metric values distinct from zero", () => {
+    expect(
+      calculateComposite([
+        { id: "a", name: "A", score: null, weight: 100 },
+      ]),
+    ).toEqual({ totalWeight: 100, score: 0, complete: false, valid: false });
   });
 
   it("detects only changes that affect the selected result", () => {
