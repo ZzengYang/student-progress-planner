@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { getProvider } from "@/lib/ai-providers";
+import {
+  classifyAINetworkError,
+  classifyAIUpstreamError,
+} from "@/lib/ai-connection-error";
 import { checkRateLimit, clientAddress } from "@/lib/rate-limit";
 import {
   isReasonableHeader,
@@ -51,19 +55,22 @@ export async function POST(request: Request) {
       }),
     });
     if (!response.ok) {
-      const detail = await response.json().catch(() => null);
-      const reason = detail?.error?.message || `AI 服务返回 ${response.status}`;
-      return NextResponse.json({ error: reason }, { status: response.status });
+      const contentType = response.headers.get("content-type") || "";
+      const detail = contentType.includes("application/json")
+        ? await response.json().catch(() => null)
+        : await response.text().catch(() => "");
+      const failure = classifyAIUpstreamError(response.status, detail);
+      return NextResponse.json(failure, { status: response.status });
     }
     return NextResponse.json({ ok: true, model, provider: provider.id });
   } catch (error) {
-    console.error(
-      "AI connection test failed",
-      error instanceof Error ? error.message : error,
-    );
-    return NextResponse.json(
-      { error: "无法连接 AI 服务 请稍后重试" },
-      { status: 500 },
-    );
+    const failure = classifyAINetworkError(error);
+    console.error("AI connection test failed", {
+      code: failure.code,
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return NextResponse.json(failure, {
+      status: failure.code === "CONNECTION_TIMEOUT" ? 504 : 502,
+    });
   }
 }

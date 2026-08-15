@@ -1815,7 +1815,18 @@ function AISettings() {
         body: JSON.stringify({ model: model.trim() || "gpt-4.1-mini" }),
       });
       const result = await readJsonResponse(response);
-      if (!response.ok) throw new Error(result.error || "连接失败");
+      if (!response.ok) {
+        const parts = [
+          typeof result.error === "string" ? result.error : "连接失败",
+          typeof result.suggestion === "string"
+            ? `建议：${result.suggestion}`
+            : "",
+          typeof result.detail === "string"
+            ? `供应商信息：${result.detail}`
+            : "",
+        ].filter(Boolean);
+        throw new Error(parts.join("；"));
+      }
       sessionStorage.setItem("ai-provider", provider);
       sessionStorage.setItem("ai-api-key", key.trim());
       sessionStorage.setItem(
