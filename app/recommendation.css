@@ -382,6 +382,17 @@
     border-bottom: 1px solid #f0f2f6;
     text-align: left !important;
   }
+  .recommendation-table tr:not(.recommendation-group) > td,
+  .metric-table tr > td {
+    width: 100%;
+    max-width: none;
+  }
+  .recommendation-table td input:not([type="checkbox"]),
+  .metric-table td input {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
   .recommendation-table td::before,
   .metric-table td::before {
     content: attr(data-label);
